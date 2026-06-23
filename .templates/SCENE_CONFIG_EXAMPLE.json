@@ -1,0 +1,79 @@
+{
+  "scene": {
+    "id": "demo-scene",
+    "style": "blueprint_neon",
+    "cameraConfig": {
+      "initialBeat": "intro",
+      "beats": [
+        {
+          "name": "intro",
+          "position": [
+            0,
+            2,
+            8
+          ],
+          "lookAt": [
+            0,
+            1,
+            0
+          ],
+          "duration": 1.2
+        },
+        {
+          "name": "facade",
+          "position": [
+            0,
+            2.4,
+            5
+          ],
+          "lookAt": [
+            0,
+            1.2,
+            0
+          ],
+          "duration": 1.0
+        },
+        {
+          "name": "available_units",
+          "position": [
+            2,
+            2,
+            4
+          ],
+          "lookAt": [
+            0.5,
+            1,
+            0
+          ],
+          "duration": 1.1
+        }
+      ]
+    },
+    "postprocessingConfig": {
+      "bloom": true,
+      "bloomIntensity": 0.8,
+      "vignette": true
+    },
+    "performanceBudget": {
+      "targetFpsMobile": 60,
+      "maxDrawCalls": 120,
+      "maxTextureSize": 2048,
+      "maxDprMobile": 1.5
+    }
+  },
+  "hotspots": [
+    {
+      "id": "hotspot-living-room",
+      "label": "Living Room",
+      "position": [
+        0.8,
+        1.2,
+        0.2
+      ],
+      "actionType": "open_gallery",
+      "actionPayload": {
+        "galleryId": "gallery-living-room"
+      }
+    }
+  ]
+}

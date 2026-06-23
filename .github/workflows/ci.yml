@@ -1,0 +1,163 @@
+# Minimal Verification CI — BACKLOG-CI-011
+#
+# Runs the full deterministic suite on every push and pull request:
+#   prisma generate → typecheck → unit tests (Vitest) → Next.js build
+#
+# NO live database, Docker service, or external secret is required.
+# DATABASE_URL is a stub string; Prisma only reads it to configure the
+# client at module load time and never opens an actual connection during
+# typecheck, unit tests, or the static analysis phase of `next build`.
+#
+# EXCLUDED from this workflow (require live PostgreSQL + running server):
+#   - Playwright E2E tests (`tests/e2e/**`)
+#   These remain manual/local-only until a Docker service job is added.
+#
+# Node version: 20 LTS — minimum required by Next.js 15 + Vitest 4.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Typecheck · Unit tests · Build
+    runs-on: ubuntu-latest
+
+    env:
+      # Stub environment — no live services are started.
+      # All values match .env.example defaults so `prisma generate` and
+      # `next build` succeed without a real database connection.
+      DATABASE_URL: "postgresql://ci:ci@localhost:5432/ci_stub"
+      STORAGE_DRIVER: "local"
+      LOCAL_UPLOAD_ROOT: ".local/uploads"
+      LOCAL_UPLOAD_PUBLIC_BASE_URL: "/uploads/local"
+      S3_UPLOADS_ENABLED: "false"
+      S3_ENDPOINT: ""
+      S3_BUCKET: ""
+      S3_REGION: ""
+      S3_PUBLIC_BASE_URL: ""
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Prisma client generation reads the schema but does NOT connect to the
+      # database. The generated client types are required for TypeScript to
+      # type-check correctly and for `next build` to succeed.
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test
+
+      # next build performs TypeScript compilation and route analysis.
+      # It does NOT execute server-component data fetches — those run at
+      # request time (no generateStaticParams anywhere in this codebase).
+      - name: Build
+        run: npm run build
+
+  e2e:
+    name: E2E & Integration Tests
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'push' ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-e2e'))
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: enterprise_real_estate
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: "postgresql://postgres:postgres@localhost:55432/enterprise_real_estate?schema=public"
+      STORAGE_DRIVER: "local"
+      LOCAL_UPLOAD_ROOT: ".local/uploads"
+      LOCAL_UPLOAD_PUBLIC_BASE_URL: "/uploads/local"
+      S3_UPLOADS_ENABLED: "false"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Get Playwright version
+        id: playwright-version
+        run: echo "PLAYWRIGHT_VERSION=$(node -e "console.log(require('@playwright/test/package.json').version)")" >> $GITHUB_ENV
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ env.PLAYWRIGHT_VERSION }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+
+      - name: Install Playwright browsers with deps
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps
+
+      - name: Install Playwright system dependencies (if cached)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Run migrations and seed
+        run: |
+          npx prisma migrate deploy
+          npm run prisma:seed
+
+      - name: Verify database seed
+        run: npm run prisma:verify-seed
+
+      - name: Run E2E tests
+        run: npx playwright test
+        env:
+          PORT: 3001
+          PLAYWRIGHT_PORT: 3001
+
+      - name: Upload Playwright reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 10
