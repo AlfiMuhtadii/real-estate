@@ -41,6 +41,7 @@ project_id
 tenant_id
 usage_map
 optimization_status
+visibility
 performance_cost
 ```
 
@@ -182,6 +183,32 @@ Safety rules:
 Still not implemented:
 - S3-compatible media serving.
 - Signed expiring media URLs.
-- Per-asset private/public visibility policy.
 - HTTP range requests for large video assets.
+```
+
+## BACKLOG-ASSET-022 Per-Asset Visibility Policy
+
+```txt
+Per-asset public/private visibility policy is implemented through MediaAsset.metadata.visibility.
+
+Implemented:
+- Allowed visibility values: public, private.
+- Dashboard uploads default to metadata.visibility=private.
+- Dashboard media metadata PATCH validates metadata.visibility and normalizes missing visibility to private.
+- Public media proxy reads require metadata.visibility=public.
+- Public MediaAssetVariant proxy reads inherit the parent MediaAsset visibility policy.
+- Public gallery detail filters out gallery items whose MediaAsset is not public.
+- Seeded demo MediaAsset rows are marked visibility=public to preserve the local showroom demo after reseed.
+
+Safety rules:
+- Dashboard authenticated reads can still access private assets through GET /api/dashboard/media/:id/file.
+- Public reads return MEDIA_NOT_FOUND for private or missing visibility metadata.
+- Client tenantId, storageKey, LOCAL_UPLOAD_ROOT, and filesystem paths remain untrusted.
+- Original MediaAsset storage provider, storageKey, url, and binary remain immutable.
+
+Still not implemented:
+- Visibility-specific dashboard UI controls.
+- Signed expiring public URLs.
+- Tenant/domain-specific public asset policies beyond project publication plus per-asset visibility.
+- Bulk migration tool for existing uploaded assets without metadata.visibility.
 ```

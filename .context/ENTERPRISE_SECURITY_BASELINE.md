@@ -231,7 +231,9 @@ Dashboard media file reads:
 Public media file reads:
 - require a PUBLISHED project resolved by server-side tenant/project access
 - serve only MediaAsset rows scoped to the published project or tenant-global media
+- require MediaAsset.metadata.visibility=public
 - resolve variants only through the scoped parent MediaAsset
+- require variants to inherit an explicitly public parent MediaAsset
 - do not accept storageKey, local filesystem path, or tenantId from the client
 
 Both routes:
@@ -242,6 +244,18 @@ Both routes:
 - do not expose LOCAL_UPLOAD_ROOT or filesystem paths
 ```
 
+## BACKLOG-ASSET-022 Implemented MVP Controls
+
+```txt
+Per-asset visibility is now enforced for public media exposure:
+- Visibility lives in MediaAsset.metadata.visibility with allowed values public and private.
+- Dashboard uploads default to private visibility.
+- Dashboard media metadata updates validate visibility and default missing visibility to private.
+- Public media proxy reads return MEDIA_NOT_FOUND unless the scoped MediaAsset is explicitly public.
+- Public gallery detail filters private media items before returning overlay JSON.
+- Dashboard authenticated file reads still allow private assets under project:read.
+```
+
 Pending production controls:
 
 ```txt
@@ -250,7 +264,7 @@ Replace in-memory login rate limiting with Redis, durable storage, or edge-provi
 Add account lockout/MFA policy before production exposure.
 Rate limiting and bot protection for public writes
 Custom-domain or verified-host tenant resolver for public projects
-Production-grade authorization policy for public/private media visibility beyond published-project scope
+Signed expiring media URLs and production storage authorization for public assets
 ```
 
 Tracked auth backlog:

@@ -16,6 +16,37 @@ Next:
 
 ---
 
+[Antigravity/Agy] 2026-06-23 - TASK-AGY-0313
+
+Files changed:
+- tests/e2e/dashboard.spec.ts
+- tests/e2e/demo-walkthrough.spec.ts
+- .github/workflows/ci.yml
+- .context/TASK_BOARD.md
+- .context/CURRENT_STATE.md
+- .context/CHANGELOG_AI.md
+
+Summary:
+Resolved ESM/CJS import syntax errors in GitHub Actions CI runs. Replaced dynamic imports of `../../src/lib/db/prisma` with top-level imports of `PrismaClient` from `@prisma/client` inside `tests/e2e/dashboard.spec.ts` and `tests/e2e/demo-walkthrough.spec.ts`. Configured `afterAll` hooks to disconnect the Prisma client and prevent resource leaks. Updated the PostgreSQL container health check command in `.github/workflows/ci.yml` to specify database and user flags explicitly.
+
+Tests:
+- Checked types and unit tests: `npm run typecheck && npm run test` (all 129 unit tests pass cleanly)
+- Executed E2E suite: `npx playwright test tests/e2e/dashboard.spec.ts` (all 24 config variations pass)
+- Executed E2E suite: `npx playwright test tests/e2e/demo-walkthrough.spec.ts` (all 2 config variations pass)
+
+Docs updated:
+- .context/TASK_BOARD.md
+- .context/CURRENT_STATE.md
+- .context/CHANGELOG_AI.md
+
+Risks:
+- None.
+
+Next:
+- Prepare staging or cloud deployment integration passes.
+
+---
+
 [Antigravity/Agy] 2026-06-23 - TASK-AGY-0312
 
 Files changed:

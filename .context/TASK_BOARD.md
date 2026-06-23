@@ -355,6 +355,65 @@ Completion summary:
 Created the official DEMO_EVIDENCE_PACK.md file in the root workspace directory. The evidence pack includes a complete map of walkthrough screenshots to their respective steps, an end-to-end demo flow checklist spanning authentication, project/media CMS, scene config, public WebGL showroom, and CRM operations. It details known bounds and limitations, outlines a robust local fallback plan, and includes presenter notes to ensure a seamless showcase.
 ```
 
+### TASK-AGY-0313 - Fix CI E2E Prisma Cleanup Import
+
+Task ID: TASK-AGY-0313
+Status: completed
+Owner: Antigravity/Agy
+Priority: P0
+Started at: 2026-06-23
+Completed at: 2026-06-23
+
+Goal:
+Fix SyntaxError: Cannot use import statement outside a module during E2E database cleanups in CI runs by replacing dynamically imported application prisma singleton with direct @prisma/client initialization.
+
+Allowed files:
+```txt
+tests/e2e/dashboard.spec.ts
+tests/e2e/demo-walkthrough.spec.ts
+.github/workflows/ci.yml
+.context/TASK_BOARD.md
+.context/CURRENT_STATE.md
+.context/CHANGELOG_AI.md
+```
+
+Forbidden files:
+```txt
+src/app/api/**
+src/lib/db/**
+src/lib/auth/**
+src/lib/rbac/**
+src/lib/storage/**
+src/server/**
+prisma/**
+production secrets
+real .env files
+```
+
+Input docs:
+```txt
+.context/CURRENT_STATE.md
+```
+
+Expected output:
+- No dynamic imports of "../../src/lib/db/prisma" exist in tests/e2e/dashboard.spec.ts or tests/e2e/demo-walkthrough.spec.ts.
+- E2E tests cleanly instantiate PrismaClient from "@prisma/client".
+- Connection resources are disconnected after cleanup runs using try-finally or afterAll hooks.
+- All compilation, unit tests, and Playwright E2E tests pass cleanly.
+
+Test command:
+npm run typecheck && npm run test && npx playwright test tests/e2e/dashboard.spec.ts tests/e2e/demo-walkthrough.spec.ts
+
+Docs to update:
+.context/TASK_BOARD.md
+.context/CURRENT_STATE.md
+.context/CHANGELOG_AI.md
+
+Completion summary:
+```txt
+Successfully fixed the ESM/CJS compilation and import syntax error in CI E2E runs. Replaced all occurrences of dynamic imports of the application prisma helper "../../src/lib/db/prisma" with direct imports and instantiations of PrismaClient from "@prisma/client" at the module scope level inside tests/e2e/dashboard.spec.ts and tests/e2e/demo-walkthrough.spec.ts. Ensured connection resources are cleanly freed by calling $disconnect() in afterAll hooks. Updated the PostgreSQL service container healthcheck parameter in .github/workflows/ci.yml to eliminate connection noise during boot sequences.
+```
+
 ---
 
 ### BACKLOG-AUTH-001 - Replace Dev Header Auth With Signed Session/JWT Auth

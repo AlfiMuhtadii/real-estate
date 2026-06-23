@@ -141,6 +141,7 @@ GET /api/public/projects/:slug/galleries/:galleryId
 - Validates slug and galleryId.
 - Requires PUBLISHED project.
 - Returns { gallery } with gallery items and public media asset fields/variants.
+- Filters out gallery items whose MediaAsset.metadata.visibility is not "public".
 - Returns GALLERY_NOT_FOUND when gallery does not belong to the published project.
 
 GET /api/public/projects/:slug/media/:mediaId
@@ -150,7 +151,9 @@ GET /api/public/projects/:slug/media/:mediaId
 - Does not accept tenantId, storageKey, or local file path from the client.
 - Optional query: variant=safe_name.
 - Serves only tenant-scoped MediaAsset rows linked to the published project or tenant-global media.
+- Requires MediaAsset.metadata.visibility to be "public"; private or missing visibility returns MEDIA_NOT_FOUND.
 - Variant reads require the variant to belong to the scoped parent MediaAsset.
+- Variant reads inherit the parent MediaAsset visibility policy.
 - MVP supports local storage proxy reads only.
 - Successful response is raw bytes with Content-Type, Content-Length, Cache-Control, and X-Content-Type-Options headers.
 - Error responses use the standard envelope and return PROJECT_NOT_FOUND, MEDIA_NOT_FOUND, VALIDATION_ERROR, or INTERNAL_ERROR.
@@ -439,6 +442,8 @@ POST /api/dashboard/media
 - Optional fields: projectId, title, altText, metadata.
 - projectId may be omitted/null or must belong to the authenticated tenant.
 - metadata must be a JSON object encoded as a string when provided.
+- metadata.visibility is optional and must be "public" or "private" when provided.
+- Uploaded media defaults to metadata.visibility="private" unless explicitly set to "public".
 - Rejects request bodies or files over 10 MiB.
 - Supported MIME types: image/jpeg, image/png, image/webp, image/avif, application/pdf, video/mp4, video/webm.
 - Infers MediaAsset.type from MIME type and filename hints for floorplan, siteplan, and logo assets.
@@ -457,6 +462,8 @@ PATCH /api/dashboard/media/:id
 - Supported metadata fields: projectId, type, mimeType, title, altText, sizeBytes, metadata.
 - projectId may be null or must belong to the authenticated tenant.
 - metadata must be a JSON object when provided.
+- metadata.visibility is normalized to "private" when omitted and must be "public" or "private" when provided.
+- Setting metadata.visibility="public" is required before an uploaded asset can be served by public gallery/media APIs.
 - Writes AuditLog in the same transaction.
 - Returns { media }, MEDIA_NOT_FOUND, PROJECT_NOT_FOUND, or VALIDATION_ERROR.
 

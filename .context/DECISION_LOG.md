@@ -16,6 +16,29 @@ Status:
 ## 2026-06-23
 
 Decision:
+Represent MVP media visibility with `MediaAsset.metadata.visibility` using allowed values `public` and `private`, without adding a Prisma schema column in BACKLOG-ASSET-022.
+
+Reason:
+The existing schema already has JSON metadata on MediaAsset and the task is a policy enforcement backlog, not a schema migration. Using metadata lets the platform enforce default-private dashboard uploads, explicit-public showroom serving, and public gallery filtering without introducing a migration or blocking the existing local demo. A dedicated column can still be introduced later if reporting, indexes, or admin workflows require it.
+
+Impact:
+- Dashboard media uploads default to `metadata.visibility=private`.
+- Dashboard media metadata replacement validates visibility and defaults missing visibility to private.
+- Public media proxy reads and public gallery serialization require explicit `metadata.visibility=public`.
+- Seeded demo MediaAsset rows are marked public for local showroom continuity after reseed.
+- Existing uploaded rows without visibility metadata are treated as private until patched or reseeded.
+
+Owner:
+Codex
+
+Status:
+Accepted
+
+---
+
+## 2026-06-23
+
+Decision:
 Define and enforce a branch protection policy on the `main` branch:
 1. Require the `verify` GitHub Actions job (Typecheck · Unit tests · Build) to pass before merging pull requests.
 2. Keep the `e2e` (E2E & Integration Tests) job optional/manual (not required for merging) unless the pull request contains the `run-e2e` label.
@@ -74,7 +97,8 @@ Impact:
 - `GET /api/public/projects/:slug/media/:mediaId` serves only media scoped to a PUBLISHED project or tenant-global media scope.
 - Optional variant reads are resolved through MediaAssetVariant rows and scoped parent MediaAsset records.
 - Clients never provide tenantId, storageKey, LOCAL_UPLOAD_ROOT, or filesystem paths.
-- S3-compatible serving, signed expiring URLs, range requests, and per-asset private/public visibility remain future work.
+- S3-compatible serving, signed expiring URLs, and range requests remain future work.
+- Per-asset private/public visibility was later implemented in BACKLOG-ASSET-022.
 
 Owner:
 Codex

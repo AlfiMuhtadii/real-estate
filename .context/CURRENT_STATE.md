@@ -1,6 +1,6 @@
 # CURRENT_STATE.md
 
-Last updated: 2026-06-23 (TASK-AGY-0312)
+Last updated: 2026-06-23 (TASK-AGY-0313)
 
 ## Current Phase
 
@@ -11,6 +11,13 @@ Phase 1 - Backend Foundation + interactive R3F showroom
 ## Current Status
 
 ```txt
+TASK-AGY-0313 complete.
+- Fixed the ESM/CJS import syntax errors in GitHub Actions CI runs.
+- Replaced dynamic imports of `../../src/lib/db/prisma` with top-level imports of `PrismaClient` from `@prisma/client` inside `tests/e2e/dashboard.spec.ts` and `tests/e2e/demo-walkthrough.spec.ts`.
+- Integrated `afterAll` hooks to disconnect the Prisma client and prevent resource leaks.
+- Updated the PostgreSQL container health check command in `.github/workflows/ci.yml` to specify database and user flags explicitly.
+- Local typecheck, unit tests, and Playwright E2E tests pass cleanly.
+
 TASK-AGY-0312 complete.
 - Created DEMO_EVIDENCE_PACK.md artifact in the workspace.
 - Provided a full mapping of automated walkthrough screenshots to their respective steps.
