@@ -1,7 +1,7 @@
-# Minimal Verification CI — BACKLOG-CI-011
+﻿# Minimal Verification CI â€” BACKLOG-CI-011
 #
 # Runs the full deterministic suite on every push and pull request:
-#   prisma generate → typecheck → unit tests (Vitest) → Next.js build
+#   prisma generate â†’ typecheck â†’ unit tests (Vitest) â†’ Next.js build
 #
 # NO live database, Docker service, or external secret is required.
 # DATABASE_URL is a stub string; Prisma only reads it to configure the
@@ -12,7 +12,7 @@
 #   - Playwright E2E tests (`tests/e2e/**`)
 #   These remain manual/local-only until a Docker service job is added.
 #
-# Node version: 20 LTS — minimum required by Next.js 15 + Vitest 4.
+# Node version: 20 LTS â€” minimum required by Next.js 15 + Vitest 4.
 
 name: CI
 
@@ -25,11 +25,11 @@ on:
 
 jobs:
   verify:
-    name: Typecheck · Unit tests · Build
+    name: verify
     runs-on: ubuntu-latest
 
     env:
-      # Stub environment — no live services are started.
+      # Stub environment â€” no live services are started.
       # All values match .env.example defaults so `prisma generate` and
       # `next build` succeed without a real database connection.
       DATABASE_URL: "postgresql://ci:ci@localhost:5432/ci_stub"
@@ -68,7 +68,7 @@ jobs:
         run: npm run test
 
       # next build performs TypeScript compilation and route analysis.
-      # It does NOT execute server-component data fetches — those run at
+      # It does NOT execute server-component data fetches â€” those run at
       # request time (no generateStaticParams anywhere in this codebase).
       - name: Build
         run: npm run build
