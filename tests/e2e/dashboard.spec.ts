@@ -1,6 +1,9 @@
 import { test, expect } from "@playwright/test";
 import fs from "fs";
 import path from "path";
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
 
 // Load .env manually if process.env.DATABASE_URL is not set
 if (!process.env.DATABASE_URL) {
@@ -52,7 +55,6 @@ test.describe("Dashboard E2E tests", () => {
     }
 
     // Clean up any dynamically created hotspots to isolate test runs
-    const { prisma } = await import("../../src/lib/db/prisma");
     await prisma.sceneHotspot.deleteMany({
       where: {
         label: {
@@ -185,7 +187,6 @@ test.describe("Dashboard E2E tests", () => {
   });
 
   test.afterAll(async () => {
-    const { prisma } = await import("../../src/lib/db/prisma");
     await prisma.$disconnect();
   });
   // Log in before each dashboard test to establish the signed session cookie and CSRF token
@@ -516,7 +517,6 @@ test.describe("Dashboard E2E tests", () => {
     expect(newProjectId).toBeDefined();
 
     // 2. Initial Scene Config and Property setup via Prisma (since PATCH /api/dashboard/scenes/:projectId expects an existing SceneConfig, and POST /api/dashboard/units expects a Property)
-    const { prisma } = await import("../../src/lib/db/prisma");
     const newProject = await prisma.project.findUnique({
       where: { id: newProjectId },
     });

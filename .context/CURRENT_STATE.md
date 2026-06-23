@@ -1,6 +1,6 @@
 # CURRENT_STATE.md
 
-Last updated: 2026-06-23 (RELEASE-LOCAL-001)
+Last updated: 2026-06-23 (TASK-AGY-0312)
 
 ## Current Phase
 
@@ -11,6 +11,42 @@ Phase 1 - Backend Foundation + interactive R3F showroom
 ## Current Status
 
 ```txt
+TASK-AGY-0312 complete.
+- Created DEMO_EVIDENCE_PACK.md artifact in the workspace.
+- Provided a full mapping of automated walkthrough screenshots to their respective steps.
+- Provided a sequential demo flow checklist spanning authentication, project/media CMS, scene coordinates, public WebGL showroom, and CRM lead board.
+- Documented all local MVP stubs, mock providers, and known boundaries.
+- Formulated a robust recovery fallback plan for local port collisions, CSRF tokens, and WebGL rendering failure contexts.
+- Wrote guided presenter script talking points highlighting premium design aesthetics, multi-tenancy controls, and lead automation loops.
+
+BACKLOG-CMS-020 complete.
+- Added dashboard media visibility controls for public/private media assets.
+- Integrated visibility selection into the asset metadata form and extended updateDashboardMedia to persist visibility to MediaAsset.metadata.visibility.
+- Rendered explicit, visually stylized status badges ("Public" / "Private") on each media asset grid card item in the dashboard UI.
+- Extended Playwright E2E tests to verify editing visibility and badge rendering.
+- All typechecks, Vitest tests, Next.js build compilation, and Playwright E2E tests pass cleanly.
+
+BACKLOG-QA-014 complete.
+- Removed remaining `force: true` from the `demo-walkthrough` E2E test.
+- Fixed the layout boundary of the available media assets list inside the gallery CMS drawer. Made the list scrollable (`max-h-[400px] overflow-y-auto`) on desktop/tablet viewports and fully expanded on mobile viewports (`sm:max-h-[400px] sm:overflow-y-auto`) to avoid scroll-in-scroll clipping.
+- Verified that standard Playwright `click()` executes cleanly on narrow mobile viewports without pointer interception.
+
+BACKLOG-ASSET-022 complete.
+- Added per-asset public/private visibility policy for MediaAsset records.
+- Visibility is stored in MediaAsset.metadata.visibility with allowed values public/private.
+- Dashboard media uploads default to private visibility unless metadata explicitly sets public.
+- Dashboard media metadata updates validate visibility and default missing visibility to private.
+- Public media proxy reads require a published project and explicit media visibility=public.
+- Public gallery detail filters out private media items before returning overlay JSON.
+- Seeded demo media is marked visibility=public for local showroom continuity after reseed.
+- Validation passed: typecheck, Vitest unit/integration suite (33 files / 129 tests), clean Next build after clearing stale .next cache, Prisma validate, seed, and seed verification.
+
+ASK-AGY-0311 complete.
+- Executed full release candidate verification.
+- Ran all commanded local validations: typecheck, unit/integration tests, production build, seed count integrity, and Playwright E2E suites.
+- Resolved layout issue causing mobile viewport pointer collisions on media attachment drawers.
+- Generated the official `RELEASE_VERIFICATION_REPORT.md` verifying version specs, task board statuses, Playwright variables, and CI files.
+
 RELEASE-LOCAL-001 complete.
 - Performed the final Local MVP Release Freeze.
 - Updated VERSION.md to v2.1.0-mvp, summarizing final CI, branch protection, E2E workflow, and QA milestones.
@@ -825,8 +861,7 @@ Reason for alternate verified port: host port 5432 is already occupied by anothe
 ```txt
 Recommended Codex follow-up: BACKLOG-AI-001 or BACKLOG-WHATSAPP-001, or define a future implementation task for the Redis/BullMQ queue adapter.
 Recommended QA follow-up: Add visual regression baseline tests and configure E2E tests to run in CI environment.
-Recommended frontend follow-up: connect showroom gallery/unit overlays to the new public overlay APIs, then load real gallery imagery as lazy WebP/AVIF textures inside the R3F scene/overlays within the texture budget.
-Recommended frontend task: connect dashboard forms/actions to the protected project, unit, lead status, scene config, and hotspot mutation APIs.
+Recommended asset follow-up: signed/expiring media URLs and S3-compatible private asset serving.
 ```
 
 ## Skill Rules
@@ -849,6 +884,7 @@ Production still needs account lockout/MFA policy before public dashboard exposu
 Current project/unit/lead/scene/hotspot dashboard mutation APIs enforce CSRF; future dashboard mutation routes must explicitly call requireDashboardCsrf before mutating state.
 Public tenant resolution still uses demo tenant resolution until custom-domain or verified-host tenant mapping exists.
 Public POST abuse guard uses local in-memory rate limiting only; production needs Redis, durable storage, or edge-provider limits.
+Existing uploaded media rows without MediaAsset.metadata.visibility are treated as private until patched, reseeded, or migrated.
 AI worker behavior is local/manual and dummy-only; production still needs Redis/BullMQ or equivalent orchestration, durable observability, and real provider guardrails before enabling AI or messaging.
 npm audit reports 2 moderate vulnerabilities from the initial dependency set.
 External skills may influence wrong tasks if installed globally.

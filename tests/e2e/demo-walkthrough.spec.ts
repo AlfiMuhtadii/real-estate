@@ -1,6 +1,9 @@
 import { test, expect } from "@playwright/test";
 import fs from "fs";
 import path from "path";
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
 
 // Load .env manually if process.env.DATABASE_URL is not set
 if (!process.env.DATABASE_URL) {
@@ -49,7 +52,6 @@ test.describe("MVP Demo Walkthrough Script Automation", () => {
   const consoleWarnings: string[] = [];
 
   const cleanupDb = async () => {
-    const { prisma } = await import("../../src/lib/db/prisma");
     try {
       // Clean up lead data
       const leads = await prisma.lead.findMany({
@@ -446,5 +448,9 @@ test.describe("MVP Demo Walkthrough Script Automation", () => {
     await page.screenshot({ path: `${artifactDir}/step-22-lead-status-updated.png` });
 
     console.log("MVP Demo Walkthrough Completed Successfully!");
+  });
+
+  test.afterAll(async () => {
+    await prisma.$disconnect();
   });
 });
