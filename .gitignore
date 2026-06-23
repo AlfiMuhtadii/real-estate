@@ -3,6 +3,8 @@ node_modules/
 out/
 coverage/
 .vercel/
+.local/
+.context/
 
 .env
 .env.*

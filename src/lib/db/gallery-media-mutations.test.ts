@@ -52,7 +52,7 @@ function mediaRecord(overrides: Record<string, unknown> = {}) {
     title: "Grand Living",
     altText: "Grand living room",
     sizeBytes: 1200,
-    metadata: { width: 800, height: 520 },
+    metadata: { width: 800, height: 520, visibility: "public" },
     createdAt: now,
     updatedAt: now,
     ...overrides,
@@ -342,6 +342,7 @@ describe("gallery and media dashboard mutation services", () => {
             storageKey: "tenants/tenant_1/projects/project_1/hero.jpg",
             mimeType: "image/jpeg",
             sizeBytes: 3,
+            metadata: { visibility: "public" },
           };
         },
       },
@@ -359,6 +360,27 @@ describe("gallery and media dashboard mutation services", () => {
         variantName: null,
       }),
     );
+  });
+
+  it("does not resolve private media through public project media references", async () => {
+    const client = {
+      mediaAsset: {
+        findFirst: async () => ({
+          id: mediaAssetId,
+          tenantId,
+          projectId,
+          provider: MediaStorageProvider.LOCAL,
+          storageKey: "tenants/tenant_1/projects/project_1/private.jpg",
+          mimeType: "image/jpeg",
+          sizeBytes: 3,
+          metadata: { visibility: "private" },
+        }),
+      },
+    } as unknown as PrismaClientLike;
+
+    const media = await getPublicProjectMediaFileReference(tenantId, projectId, mediaAssetId, null, client);
+
+    expect(media).toBeNull();
   });
 
   it("resolves dashboard media variants through tenant-scoped parent media", async () => {
@@ -390,6 +412,7 @@ describe("gallery and media dashboard mutation services", () => {
               projectId,
               provider: MediaStorageProvider.LOCAL,
               sizeBytes: 3,
+              metadata: { visibility: "private" },
             },
           };
         },
@@ -430,6 +453,7 @@ describe("gallery and media dashboard mutation services", () => {
                 type: MediaAssetType.IMAGE,
                 provider: MediaStorageProvider.LOCAL,
                 storageKey: "tenants/tenant_1/projects/project_1/hero.jpg",
+                metadata: expect.objectContaining({ visibility: "private" }),
               }),
             }),
           );
@@ -529,5 +553,6 @@ describe("gallery and media dashboard mutation services", () => {
     expect(() => parseDashboardGalleryCreateInput({ title: "Missing project and slug" })).toThrow(ApiError);
     expect(() => parseDashboardGalleryReorderInput({ itemIds: [itemId, itemId] })).toThrow(ApiError);
     expect(() => parseDashboardMediaAssetUpdateInput({ sizeBytes: -1 })).toThrow(ApiError);
+    expect(() => parseDashboardMediaAssetUpdateInput({ metadata: { visibility: "internal" } })).toThrow(ApiError);
   });
 });

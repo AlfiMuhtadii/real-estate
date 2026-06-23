@@ -754,16 +754,28 @@ test.describe("Dashboard E2E tests", () => {
     // Click on first media asset card if present to verify edit metadata form
     const firstMediaCard = page.locator("[data-testid^='media-card-']").first();
     if (await firstMediaCard.count() > 0) {
+      const cardTestId = await firstMediaCard.getAttribute("data-testid") || "";
+      const mediaId = cardTestId.replace("media-card-", "");
+
       await firstMediaCard.click();
       await expect(page.getByTestId("media-metadata-form")).toBeVisible();
       
       const mediaTitleInput = page.getByTestId("media-title-input");
       const currentTitle = await mediaTitleInput.inputValue();
       await mediaTitleInput.fill(`${currentTitle} E2E Edit`);
+
+      // Verify and toggle visibility to public
+      const visibilitySelect = page.getByTestId("media-visibility-select");
+      await expect(visibilitySelect).toBeVisible();
+      await visibilitySelect.selectOption("public");
       
       const saveMediaMetadataBtn = page.getByTestId("save-media-metadata-button");
       await saveMediaMetadataBtn.click();
       await expect(page.locator("text=Media asset metadata saved.")).toBeVisible();
+
+      // Check that the visibility badge is updated to "Public" on the card
+      const badge = page.getByTestId(`media-visibility-badge-${mediaId}`);
+      await expect(badge).toHaveText("Public");
     }
 
     // Go back to Galleries tab to delete the gallery

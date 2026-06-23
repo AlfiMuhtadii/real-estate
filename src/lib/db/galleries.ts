@@ -3,6 +3,7 @@ import { ApiError } from "@/lib/api/response";
 import { asObject, optionalString, optionalUuid, requiredSlug, requiredString } from "@/lib/api/validation";
 import { createAuditLog, toAuditJson } from "@/lib/db/audit-logs";
 import { prisma, type PrismaClientLike } from "@/lib/db/prisma";
+import { isPublicMediaMetadata } from "@/lib/security/media-visibility";
 
 const publicGallerySelect = {
   id: true,
@@ -25,6 +26,7 @@ const publicGallerySelect = {
           mimeType: true,
           title: true,
           altText: true,
+          metadata: true,
           variants: {
             orderBy: { name: "asc" },
             select: {
@@ -324,7 +326,7 @@ export function toPublicGalleryDetail(gallery: PublicGalleryRecord, projectSlug?
     slug: gallery.slug,
     title: gallery.title,
     description: gallery.description,
-    items: gallery.items.map((item) => {
+    items: gallery.items.filter((item) => isPublicMediaMetadata(item.mediaAsset.metadata)).map((item) => {
       const mediaId = item.mediaAsset.id;
       return {
         id: item.id,

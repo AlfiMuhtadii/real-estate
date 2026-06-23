@@ -418,9 +418,21 @@ async function main() {
         mimeType: fileName.endsWith(".png") ? "image/png" : "image/jpeg",
         title,
         altText: `${title} placeholder asset`,
-        metadata: { seed: true }
+        metadata: { seed: true, visibility: "public" }
       }))
     });
+
+    for (const [id] of mediaRows) {
+      await tx.mediaAsset.updateMany({
+        where: {
+          id,
+          tenantId: ids.tenant
+        },
+        data: {
+          metadata: { seed: true, visibility: "public" }
+        }
+      });
+    }
 
     await tx.mediaAssetVariant.createMany({
       skipDuplicates: true,

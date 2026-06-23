@@ -36,6 +36,7 @@ if (!isApprovedDb) {
   throw new Error(`Safety Guard: Refused execution on unapproved database URL: ${dbUrl}`);
 }
 
+
 const artifactDir = "C:/Users/alfim/.gemini/antigravity-cli/brain/cde261fe-062a-469b-b6fc-1d8eb402a0d2/screenshots";
 
 // Ensure screenshot folder exists
@@ -237,6 +238,7 @@ test.describe("MVP Demo Walkthrough Script Automation", () => {
     // In our seed data, we have mediaAsset 10000000-0000-4000-8000-000000000901 (Arrival Lobby)
     const attachBtn = page.getByTestId("attach-media-10000000-0000-4000-8000-000000000901");
     await expect(attachBtn).toBeVisible();
+    // Click attach button (fully responsive layout ensures click is not intercepted on mobile viewports)
     await attachBtn.click();
 
     // Verify it is attached (attached count becomes 1, title input 0 appears)

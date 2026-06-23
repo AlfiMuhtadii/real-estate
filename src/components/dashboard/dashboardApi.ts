@@ -277,7 +277,7 @@ export async function getDashboardMedia(projectId?: string | null): Promise<Dash
 
 export async function updateDashboardMedia(
   id: string,
-  data: { projectId?: string | null; title?: string | null; altText?: string | null }
+  data: { projectId?: string | null; title?: string | null; altText?: string | null; metadata?: Record<string, any> | null }
 ): Promise<DashboardMediaAssetDto> {
   const csrfToken = typeof window !== "undefined" ? localStorage.getItem("gpa_csrf_token") || "" : "";
   const result = await requestJson<{ media: DashboardMediaAssetDto }>(`/api/dashboard/media/${id}`, {

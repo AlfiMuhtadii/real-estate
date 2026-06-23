@@ -11,6 +11,7 @@ import { requireDashboardCsrf } from "@/lib/auth/csrf";
 import { requireDashboardAccess } from "@/lib/auth/dashboard-auth";
 import { createDashboardMediaAsset, listDashboardMediaAssets } from "@/lib/db/media";
 import { DASHBOARD_PERMISSIONS } from "@/lib/rbac/permissions";
+import { normalizeMediaVisibilityMetadata } from "@/lib/security/media-visibility";
 import { DASHBOARD_UPLOAD_MAX_BYTES, validateDashboardUploadFile } from "@/lib/security/uploads";
 import { createStorageAdapter } from "@/lib/storage";
 
@@ -34,12 +35,12 @@ export async function GET(request: Request) {
 }
 
 function buildUploadMetadata(file: File, metadata: Prisma.InputJsonObject | null): Prisma.InputJsonObject {
-  return {
+  return normalizeMediaVisibilityMetadata({
     ...(metadata ?? {}),
     originalFileName: file.name,
     optimizationStatus: "pending",
     source: "dashboard_upload",
-  };
+  });
 }
 
 export async function POST(request: Request) {

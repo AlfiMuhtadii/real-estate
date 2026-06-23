@@ -4,6 +4,11 @@ import { ApiError } from "@/lib/api/response";
 import { asObject, optionalString, optionalUuid, requiredString } from "@/lib/api/validation";
 import { createAuditLog, toAuditJson } from "@/lib/db/audit-logs";
 import { prisma, type PrismaClientLike } from "@/lib/db/prisma";
+import {
+  MEDIA_VISIBILITY,
+  isPublicMediaMetadata,
+  normalizeMediaVisibilityMetadata,
+} from "@/lib/security/media-visibility";
 
 const dashboardMediaAssetSelect = {
   id: true,
@@ -31,6 +36,7 @@ const mediaFileReferenceSelect = {
   storageKey: true,
   mimeType: true,
   sizeBytes: true,
+  metadata: true,
 } satisfies Prisma.MediaAssetSelect;
 
 const mediaVariantFileReferenceSelect = {
@@ -47,6 +53,7 @@ const mediaVariantFileReferenceSelect = {
       projectId: true,
       provider: true,
       sizeBytes: true,
+      metadata: true,
     },
   },
 } satisfies Prisma.MediaAssetVariantSelect;
@@ -194,7 +201,10 @@ export function parseDashboardMediaAssetUpdateInput(value: unknown): DashboardMe
   if (hasOwn(body, "title")) input.title = optionalString(body.title, "title", 160);
   if (hasOwn(body, "altText")) input.altText = optionalString(body.altText, "altText", 300);
   if (hasOwn(body, "sizeBytes")) input.sizeBytes = optionalInteger(body.sizeBytes, "sizeBytes");
-  if (hasOwn(body, "metadata")) input.metadata = optionalJsonObject(body.metadata, "metadata");
+  if (hasOwn(body, "metadata")) {
+    const metadata = optionalJsonObject(body.metadata, "metadata");
+    input.metadata = metadata ? normalizeMediaVisibilityMetadata(metadata) : null;
+  }
 
   if (Object.keys(input).length === 0) {
     throw new ApiError("VALIDATION_ERROR", "At least one media field is required.", 400);
@@ -214,6 +224,8 @@ export async function createDashboardMediaAsset(
     return await client.$transaction(async (tx) => {
       await assertProjectScope(tx, tenantId, input.projectId);
 
+      const metadata = normalizeMediaVisibilityMetadata(input.metadata, MEDIA_VISIBILITY.PRIVATE);
+
       const media = await tx.mediaAsset.create({
         data: {
           tenantId,
@@ -226,7 +238,7 @@ export async function createDashboardMediaAsset(
           title: input.title,
           altText: input.altText,
           sizeBytes: input.sizeBytes,
-          metadata: input.metadata ?? Prisma.DbNull,
+          metadata,
         },
         select: dashboardMediaAssetSelect,
       });
@@ -305,7 +317,11 @@ export async function getPublicProjectMediaFileReference(
       select: mediaVariantFileReferenceSelect,
     });
 
-    return variant ? toVariantFileReference(variant) : null;
+    if (!variant || !isPublicMediaMetadata(variant.mediaAsset.metadata)) {
+      return null;
+    }
+
+    return toVariantFileReference(variant);
   }
 
   const media = await client.mediaAsset.findFirst({
@@ -317,7 +333,11 @@ export async function getPublicProjectMediaFileReference(
     select: mediaFileReferenceSelect,
   });
 
-  return media ? toMediaFileReference(media) : null;
+  if (!media || !isPublicMediaMetadata(media.metadata)) {
+    return null;
+  }
+
+  return toMediaFileReference(media);
 }
 
 export async function updateDashboardMediaAsset(

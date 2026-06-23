@@ -93,6 +93,7 @@ export default function ProjectDetailsPage() {
   const [editingMedia, setEditingMedia] = useState<DashboardMediaAssetDto | null>(null);
   const [mediaTitle, setMediaTitle] = useState("");
   const [mediaAltText, setMediaAltText] = useState("");
+  const [mediaVisibility, setMediaVisibility] = useState<"public" | "private">("private");
   const [mediaSaving, setMediaSaving] = useState(false);
 
   // Uploading state
@@ -416,6 +417,10 @@ export default function ProjectDetailsPage() {
     setEditingMedia(m);
     setMediaTitle(m.title || "");
     setMediaAltText(m.altText || "");
+    const vis = (m.metadata && typeof m.metadata === "object" && "visibility" in m.metadata)
+      ? ((m.metadata as any).visibility === "public" ? "public" : "private")
+      : "private";
+    setMediaVisibility(vis);
     setMediaError(null);
   };
 
@@ -426,9 +431,16 @@ export default function ProjectDetailsPage() {
     setMediaError(null);
 
     try {
+      const existingMetadata = (editingMedia.metadata && typeof editingMedia.metadata === "object")
+        ? (editingMedia.metadata as Record<string, any>)
+        : {};
       const updated = await updateDashboardMedia(editingMedia.id, {
         title: mediaTitle || null,
         altText: mediaAltText || null,
+        metadata: {
+          ...existingMetadata,
+          visibility: mediaVisibility,
+        },
       });
       setMedia(media.map((m) => (m.id === updated.id ? updated : m)));
       setEditingMedia(null);
@@ -1069,18 +1081,18 @@ export default function ProjectDetailsPage() {
                           No media assets found. Upload some in the Media Library tab.
                         </div>
                       ) : (
-                        <div className="grid gap-2 overflow-y-auto max-h-[400px] pr-2" data-testid="available-media-list">
+                        <div className="grid gap-2 sm:overflow-y-auto sm:max-h-[400px] pr-2" data-testid="available-media-list">
                           {media.map((mAsset) => {
                             const isAttached = managingGallery.items.some((it) => it.mediaAssetId === mAsset.id);
                             const mime = mAsset.mimeType || "";
                             return (
                               <div
                                 key={mAsset.id}
-                                className={`flex items-center justify-between p-2 rounded-lg border transition-all ${
+                                className={`flex flex-col sm:flex-row sm:items-center justify-between p-2.5 gap-2 rounded-lg border transition-all ${
                                   isAttached ? "border-emerald-500/10 bg-emerald-950/5 opacity-55" : "border-white/5 bg-[#141822]/45 hover:border-white/10"
                                 }`}
                               >
-                                <div className="flex items-center gap-3 min-w-0">
+                                <div className="flex items-center gap-3 w-full sm:flex-1 min-w-0">
                                   <div className="h-10 w-10 bg-black/35 rounded overflow-hidden flex-shrink-0 border border-white/5">
                                     {mime.startsWith("image/") ? (
                                       <img src={getSecureMediaUrl(mAsset)} alt="" className="object-cover h-full w-full" />
@@ -1090,7 +1102,7 @@ export default function ProjectDetailsPage() {
                                       </div>
                                     )}
                                   </div>
-                                  <div className="min-w-0">
+                                  <div className="min-w-0 flex-1">
                                     <div className="text-xs font-semibold text-brand-ivory truncate">
                                       {mAsset.title || "Untitled Asset"}
                                     </div>
@@ -1100,7 +1112,7 @@ export default function ProjectDetailsPage() {
                                 <button
                                   onClick={() => handleAttachItem(mAsset.id)}
                                   disabled={isAttached || updatingItemIds[mAsset.id]}
-                                  className={`px-2.5 py-1 rounded text-[10px] font-semibold transition-all cursor-pointer ${
+                                  className={`w-full sm:w-auto text-center px-2.5 py-1.5 sm:py-1 rounded text-[10px] font-semibold transition-all cursor-pointer ${
                                     isAttached
                                       ? "bg-emerald-950/20 text-emerald-400 border border-emerald-500/20"
                                       : "bg-brand-gold text-brand-charcoal hover:bg-brand-gold/90"
@@ -1268,6 +1280,22 @@ export default function ProjectDetailsPage() {
                         data-testid="media-alt-input"
                       />
                     </div>
+
+                    <div>
+                      <label htmlFor="mediaVisibilitySelect" className="block text-[10px] font-semibold uppercase tracking-wider text-brand-ivory/50">
+                        Visibility
+                      </label>
+                      <select
+                        id="mediaVisibilitySelect"
+                        value={mediaVisibility}
+                        onChange={(e) => setMediaVisibility(e.target.value as "public" | "private")}
+                        className="mt-1.5 block w-full rounded-lg border border-white/10 bg-brand-charcoal px-3.5 py-2 text-xs text-brand-ivory focus:border-brand-gold focus:outline-none font-sans"
+                        data-testid="media-visibility-select"
+                      >
+                        <option value="private" className="bg-brand-charcoal text-brand-ivory">Private (Authenticated Only)</option>
+                        <option value="public" className="bg-brand-charcoal text-brand-ivory">Public (Showroom & Website)</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div className="flex justify-end gap-2 pt-2">
@@ -1329,6 +1357,24 @@ export default function ProjectDetailsPage() {
                               FILE
                             </div>
                           )}
+                          {/* Visibility badge */}
+                          <div className="absolute top-2 left-2 z-10">
+                            {((asset.metadata as any)?.visibility === "public") ? (
+                              <span 
+                                className="rounded px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-sans"
+                                data-testid={`media-visibility-badge-${asset.id}`}
+                              >
+                                Public
+                              </span>
+                            ) : (
+                              <span 
+                                className="rounded px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider bg-white/5 text-white/40 border border-white/10 font-sans"
+                                data-testid={`media-visibility-badge-${asset.id}`}
+                              >
+                                Private
+                              </span>
+                            )}
+                          </div>
                           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                             <span className="text-[10px] font-bold text-brand-gold uppercase tracking-wider">
                               Edit Metadata

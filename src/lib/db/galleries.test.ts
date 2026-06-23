@@ -23,6 +23,7 @@ describe("public gallery services", () => {
             mimeType: "image/jpeg",
             title: "Grand Living",
             altText: "Grand Living placeholder asset",
+            metadata: { visibility: "public" },
             variants: [
               {
                 id: "variant_1",
@@ -72,6 +73,59 @@ describe("public gallery services", () => {
       ],
     });
     expect(gallery).not.toHaveProperty("tenantId");
+  });
+
+  it("filters private media items out of public gallery detail", () => {
+    const gallery = toPublicGalleryDetail({
+      id: "gallery_1",
+      projectId: "project_1",
+      slug: "showroom-gallery",
+      title: "Showroom Gallery",
+      description: "Gallery",
+      items: [
+        {
+          id: "public_item",
+          title: "Public",
+          caption: null,
+          sortOrder: 1,
+          mediaAsset: {
+            id: "public_media",
+            type: "IMAGE",
+            url: "/uploads/local/public.jpg",
+            mimeType: "image/jpeg",
+            title: "Public",
+            altText: null,
+            metadata: { visibility: "public" },
+            variants: [],
+          },
+        },
+        {
+          id: "private_item",
+          title: "Private",
+          caption: null,
+          sortOrder: 2,
+          mediaAsset: {
+            id: "private_media",
+            type: "IMAGE",
+            url: "/uploads/local/private.jpg",
+            mimeType: "image/jpeg",
+            title: "Private",
+            altText: null,
+            metadata: { visibility: "private" },
+            variants: [],
+          },
+        },
+      ],
+    }, "sky-villa");
+
+    expect(gallery.items).toHaveLength(1);
+    expect(gallery.items[0]).toMatchObject({
+      id: "public_item",
+      media: {
+        id: "public_media",
+        url: "/api/public/projects/sky-villa/media/public_media",
+      },
+    });
   });
 
   it("scopes gallery detail by tenant and project", async () => {
