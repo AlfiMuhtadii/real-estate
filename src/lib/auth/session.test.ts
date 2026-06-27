@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/response";
 import {
   DASHBOARD_SESSION_COOKIE_NAME,
+  DASHBOARD_SESSION_SECRET_ENV,
   createDashboardSessionToken,
+  getDashboardSessionSecret,
   readDashboardSession,
   verifyDashboardSessionToken,
 } from "@/lib/auth/session";
@@ -10,6 +12,10 @@ import {
 const testSecret = "test-dashboard-session-secret-at-least-32-bytes";
 
 describe("dashboard signed sessions", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("creates and verifies a normalized signed session token", () => {
     const { token, claims } = createDashboardSessionToken(
       {
@@ -91,5 +97,25 @@ describe("dashboard signed sessions", () => {
     });
 
     expect(() => readDashboardSession(cookieRequest, { secret: testSecret, now: 1_001_000 })).toThrowError(ApiError);
+  });
+
+  it("rejects missing, short, or default production session secrets", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv(DASHBOARD_SESSION_SECRET_ENV, "");
+
+    expect(() => getDashboardSessionSecret()).toThrowError(ApiError);
+
+    vi.stubEnv(DASHBOARD_SESSION_SECRET_ENV, "short");
+    expect(() => getDashboardSessionSecret()).toThrowError(ApiError);
+
+    vi.stubEnv(
+      DASHBOARD_SESSION_SECRET_ENV,
+      "local-dev-only-dashboard-session-secret-replace-before-production",
+    );
+    expect(() => getDashboardSessionSecret()).toThrowError(ApiError);
+
+    const productionSecret = "prod-auth-secret-value-abcdefghijklmnopqrstuvwxyz-1234567890";
+    vi.stubEnv(DASHBOARD_SESSION_SECRET_ENV, productionSecret);
+    expect(getDashboardSessionSecret()).toBe(productionSecret);
   });
 });

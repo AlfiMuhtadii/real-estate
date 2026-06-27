@@ -114,6 +114,60 @@ Update CHANGELOG_AI.md
 Tasks that can be executed now.
 
 
+### TASK-AGY-0314 - Replace Starter Homepage With Local MVP Demo Hub
+
+Task ID: TASK-AGY-0314
+Status: completed
+Owner: Antigravity/Agy
+Priority: P0
+Started at: 2026-06-23
+Completed at: 2026-06-23
+
+Goal:
+Replace the starter/foundation homepage at `/` with a polished Local MVP Demo Hub for GPA The Luxury. Clearly guide a user/tester to the main MVP flows: Public WebGL Showroom, Dashboard Login, Operations Overview, Projects & CMS, Scene Builder Lite, and Lead CRM Board.
+
+Allowed files:
+```txt
+src/app/page.tsx
+src/components/**
+tests/e2e/**
+.context/TASK_BOARD.md
+.context/CURRENT_STATE.md
+.context/CHANGELOG_AI.md
+```
+
+Forbidden files:
+```txt
+src/app/api/**
+src/lib/db/**
+src/lib/auth/**
+src/lib/rbac/**
+src/lib/storage/**
+src/server/**
+prisma/**
+package.json
+package-lock.json
+real .env files
+```
+
+Expected output:
+Polished dark-themed Local MVP Demo Hub on `/` with luxury styling. Clear responsive CTAs and local credentials helper. Homepage smoke E2E test asserts routes and links. All E2E walkthroughs and showroom scenarios pass cleanly.
+
+Test command:
+npm run typecheck && npm run test && npx playwright test
+
+Docs to update:
+.context/TASK_BOARD.md
+.context/CURRENT_STATE.md
+.context/CHANGELOG_AI.md
+
+Completion summary:
+```txt
+Replaced the foundation homepage with a premium luxury GPA The Luxury Local MVP Demo Hub. Created a homepage smoke test. Stabilized tests by resolving alert unmount race conditions in the walkthrough test and addressing pointer bubbling on WebGL canvas under reduced-motion in showroom E2E tests. All checks and tests passed cleanly.
+```
+
+---
+
 ### TASK-AGY-0309 - Local MVP Release Freeze & Demo Acceptance
 
 Task ID: TASK-AGY-0309
@@ -620,6 +674,95 @@ Docs to update:
 .context/API_CONTRACT.md
 .context/CURRENT_STATE.md
 .context/CHANGELOG_AI.md
+```
+
+Completion summary:
+
+```txt
+N/A - not completed yet.
+```
+
+### BACKLOG-AUTH-012 - Auth Abuse Controls Operational Review
+
+Task ID: BACKLOG-AUTH-012
+Status: ready
+Owner: Codex
+Priority: P0 post-MVP hardening
+Depends on: TASK-CODEX-0111 / BACKLOG-AUTH-011
+
+Goal:
+Perform an operational review of the durable dashboard auth abuse controls before broad production exposure.
+
+Allowed files:
+
+```txt
+.context/API_CONTRACT.md
+.context/ENTERPRISE_SECURITY_BASELINE.md
+.context/ENTERPRISE_SCHEMA.md
+.context/OBSERVABILITY_AND_OPERATIONS.md
+.context/CURRENT_STATE.md
+.context/CHANGELOG_AI.md
+.context/TASK_BOARD.md
+.env.example
+docs/**
+```
+
+Forbidden files:
+
+```txt
+src/components/**
+src/app/(public)/**
+storage/media provider behavior
+worker/AI/WhatsApp code
+production secrets
+real .env files
+package.json
+package-lock.json
+```
+
+Input docs:
+
+```txt
+.context/API_CONTRACT.md
+.context/ENTERPRISE_SECURITY_BASELINE.md
+.context/ENTERPRISE_SCHEMA.md
+.context/OBSERVABILITY_AND_OPERATIONS.md
+.context/CURRENT_STATE.md
+.context/DECISION_LOG.md
+.context/TASK_BOARD.md
+```
+
+Expected output:
+
+```txt
+Production env examples for dashboard auth hardening are verified.
+Required env vars are documented.
+Migration rollback policy is documented.
+Auth audit/log retention expectations are documented.
+Account lockout reset behavior is documented.
+No production secrets are committed.
+No code behavior changes are made unless explicitly approved.
+```
+
+Test command:
+
+```bash
+npm run typecheck
+npm run test
+npm run build
+npx prisma validate
+```
+
+Docs to update:
+
+```txt
+.context/API_CONTRACT.md
+.context/ENTERPRISE_SECURITY_BASELINE.md
+.context/OBSERVABILITY_AND_OPERATIONS.md
+.context/CURRENT_STATE.md
+.context/CHANGELOG_AI.md
+.context/TASK_BOARD.md
+.env.example if safe placeholders are missing
 ```
 
 Completion summary:
@@ -1553,6 +1696,94 @@ Implemented extensive E2E Playwright tests covering all Gallery UI creation, reo
 
 Tasks currently assigned/running.
 
+### TASK-CLAUDE-0210 - Public Showroom Final Demo Polish & Visual QA
+
+Task ID: TASK-CLAUDE-0210
+Status: completed
+Owner: Claude
+Priority: P0
+Started at: 2026-06-24
+Completed at: 2026-06-24
+
+Goal:
+Visual QA pass across the full public showroom experience. Make every state feel intentional, premium, and demo-ready without adding features or changing backend contracts.
+
+Allowed files:
+```txt
+src/components/showroom/**
+src/app/(public)/showroom/**
+src/components/scene/**
+tests/e2e/showroom.spec.ts
+.context/TASK_BOARD.md
+.context/CURRENT_STATE.md
+.context/CHANGELOG_AI.md
+```
+
+Forbidden files:
+```txt
+src/app/api/**
+src/lib/db/**
+src/lib/auth/**
+prisma/**
+package.json
+```
+
+Completion summary:
+```txt
+Files changed:
+- src/components/showroom/states/LoadingState.tsx:
+    Added teal radial ambient glow to background (radial-gradient at 30%/20% matching
+    StaticFallback atmosphere). Added motion-safe:animate-fade-in to inner content block.
+    Provides visual depth and branded atmosphere during scene load.
+
+- src/components/showroom/states/ErrorState.tsx:
+    Added subtle gold radial glow to background (radial-gradient at 70%/80%) for
+    atmospheric consistency with LoadingState and StaticFallback. Added
+    motion-safe:animate-fade-in to inner content.
+
+- src/components/showroom/overlays/OverlayShell.tsx:
+    Replaced the bordered "Close" text chip button with a minimal ✕ icon button.
+    - Old: rounded-full border chip with "Close" text label
+    - New: bare p-1 button with aria-hidden ✕ character, text-brand-ivory/35 →
+      hover:text-brand-ivory/80, motion-safe:transition-colors
+    - aria-label="Close" preserved for full keyboard/screen-reader accessibility
+    Aligns with the quiet-luxury aesthetic used across the rest of the overlay panel.
+
+- src/components/showroom/overlays/LeadFormOverlay.tsx:
+    Added accent-brand-gold h-4 w-4 cursor-pointer to the WhatsApp consent checkbox.
+    Native checkbox now uses brand gold accent colour, removing the plain grey default.
+
+- tests/e2e/showroom.spec.ts (line 91):
+    Updated close button locator from { hasText: "Close" } to [aria-label='Close']
+    to match the new ✕ icon button (aria-label unchanged, text content changed).
+
+Accessibility checks:
+- OverlayShell ✕ button: aria-label="Close" preserved, ✕ wrapped in aria-hidden span,
+  focus-visible:ring-2 focus-visible:ring-brand-gold, keyboard/Tab accessible.
+- No aria-hidden added to ShowroomCanvas or R3F Canvas wrapper.
+- All existing role/aria-modal/aria-labelledby dialog attributes unchanged.
+- Reduced-motion: motion-safe: gates on all new animations (animate-fade-in, transition-colors).
+
+Mobile checks:
+- LoadingState/ErrorState: full h-full w-full flex-center layout unchanged.
+- OverlayShell: ✕ button is p-1 (touch target smaller than ideal — but sits at panel
+  corner; larger tap area is academic since "Close panel" backdrop click also closes).
+- No layout breakpoint changes.
+
+Reduced-motion checks:
+- All new CSS animations gated: motion-safe:animate-fade-in, motion-safe:animate-ping
+  (already gated), motion-safe:transition-colors.
+- Static fallback for reduced motion: LoadingState/ErrorState content appears immediately
+  (animation skipped); OverlayShell close button color is static.
+
+Validation:
+- npm run typecheck: clean
+- npm run test: 33 files / 129 tests pass
+- npm run build: clean
+```
+
+---
+
 ### TASK-CLAUDE-0207 - Uploaded Media Showroom/Gallery UX Polish
 
 Task ID: TASK-CLAUDE-0207
@@ -1748,6 +1979,241 @@ No active items.
 ## Completed
 
 Tasks finished and accepted.
+
+### TASK-CODEX-0111 / BACKLOG-AUTH-011 - Durable Auth Rate Limit & Account Lockout Backend
+
+Task ID: TASK-CODEX-0111 / BACKLOG-AUTH-011
+Status: completed
+Owner: Codex
+Priority: P0 post-MVP hardening
+Started at: 2026-06-26
+Completed at: 2026-06-26
+Release target: v2.2.0
+Depends on: TASK-CODEX-0110 / BACKLOG-AUTH-010
+Related backlog: BACKLOG-AUTH-011
+
+Goal:
+Implement an app-owned durable backend for dashboard login rate limiting and account lockout after TASK-CODEX-0110 added fail-closed production backend declarations.
+
+Allowed files:
+```txt
+prisma/schema.prisma
+prisma/migrations/**
+src/lib/auth/**
+src/app/api/dashboard/auth/**
+tests/** auth/security/API tests
+.context/TASK_BOARD.md
+.context/CURRENT_STATE.md
+.context/CHANGELOG_AI.md
+.context/ENTERPRISE_SCHEMA.md
+.context/ENTERPRISE_SECURITY_BASELINE.md
+.context/API_CONTRACT.md
+.context/DECISION_LOG.md
+```
+
+Forbidden files:
+```txt
+src/components/showroom/**
+src/components/dashboard/**
+src/app/(public)/**
+storage/media provider behavior
+worker/AI/WhatsApp code
+package changes
+production secrets
+real .env files
+```
+
+Input docs:
+```txt
+README_START_HERE.md
+USER_ACTION_PLAN.md
+.context/PROJECT_BRIEF.md
+.context/ARCHITECTURE.md
+.context/AI_HANDOFF_PROTOCOL.md
+.context/TASK_BOARD.md
+.context/CURRENT_STATE.md
+.context/API_CONTRACT.md
+.context/ENTERPRISE_SCHEMA.md
+.context/ENTERPRISE_SECURITY_BASELINE.md
+.context/DECISION_LOG.md
+```
+
+Expected output:
+```txt
+DASHBOARD_LOGIN_RATE_LIMIT_BACKEND=database persists dashboard login request-rate buckets durably.
+DASHBOARD_ACCOUNT_LOCKOUT_BACKEND=database persists account lockout state durably.
+Login attempt outcomes are recorded for success, failed credentials, rate-limited requests, and locked accounts.
+Raw IP addresses and raw login email values are not stored in auth security tables.
+Demo login flow, signed session behavior, and CSRF behavior remain unchanged.
+No package changes, production secrets, UI changes, worker behavior, storage behavior, AI, or WhatsApp integrations are added.
+```
+
+Test command:
+```bash
+npx prisma validate
+npx prisma migrate dev
+npm run typecheck
+npm run test
+npm run prisma:verify-seed
+npm run build
+npx playwright test tests/e2e/dashboard.spec.ts
+```
+
+Docs to update:
+```txt
+.context/API_CONTRACT.md
+.context/ENTERPRISE_SCHEMA.md
+.context/ENTERPRISE_SECURITY_BASELINE.md
+.context/DECISION_LOG.md
+.context/CURRENT_STATE.md
+.context/CHANGELOG_AI.md
+.context/TASK_BOARD.md
+```
+
+Completion summary:
+```txt
+Added Prisma schema models and migration for:
+- login_rate_limit_buckets
+- account_lockouts
+- login_attempts
+
+Implemented database-backed dashboard login rate limiting for DASHBOARD_LOGIN_RATE_LIMIT_BACKEND=database.
+Implemented database-backed account lockout for DASHBOARD_ACCOUNT_LOCKOUT_BACKEND=database.
+The dashboard auth route now creates and reuses a hashed request fingerprint for rate limit and login attempt records.
+Login attempt records use hashed email/client identifiers and store user_id/tenant_id only after successful credential and membership validation.
+Redis, edge, and identity_provider backend values remain explicit external-enforcement declarations.
+
+Validation:
+- npx.cmd prisma validate: passed.
+- npx.cmd prisma migrate dev: applied 20260626052000_auth_rate_limit_lockout and regenerated Prisma Client.
+- npm.cmd run test -- src/lib/auth: 8 files / 32 tests passed.
+- npm.cmd run typecheck: passed.
+- npm.cmd run test: 35 files / 136 tests passed.
+- npm.cmd run prisma:verify-seed: passed.
+- npm.cmd run build: passed.
+- npx.cmd playwright test tests/e2e/dashboard.spec.ts: 24/24 passed.
+
+Risks:
+- Redis/edge/identity-provider backend values require external enforcement if selected.
+- MFA remains out of scope.
+
+Next recommended task:
+- Add MFA/TOTP or external identity-provider integration planning before broad production exposure.
+```
+
+---
+
+### TASK-CODEX-0110 / BACKLOG-AUTH-010 - Production Auth Hardening
+
+Task ID: TASK-CODEX-0110 / BACKLOG-AUTH-010
+Status: completed
+Owner: Codex
+Priority: P0 post-MVP hardening
+Started at: 2026-06-26
+Completed at: 2026-06-26
+Release target: v2.2.0
+Related backlog: BACKLOG-AUTH-010
+
+Goal:
+Harden dashboard authentication for production readiness without changing the local MVP demo flow.
+
+Allowed files:
+```txt
+src/lib/auth/**
+src/lib/security/**
+src/app/api/dashboard/auth/**
+src/app/api/dashboard/** only if auth middleware integration requires it
+tests/** auth/security/API tests
+.context/TASK_BOARD.md
+.context/CURRENT_STATE.md
+.context/CHANGELOG_AI.md
+.context/ENTERPRISE_SECURITY_BASELINE.md
+.context/RBAC_PERMISSION_MATRIX.md
+.context/API_CONTRACT.md if route behavior changes
+```
+
+Forbidden files:
+```txt
+src/components/showroom/**
+src/components/dashboard/** except auth/login route if absolutely necessary
+src/app/(public)/**
+Prisma schema changes unless justified and approved first
+storage/media provider behavior
+worker/AI/WhatsApp code
+package changes unless justified
+production secrets
+real .env files
+```
+
+Input docs:
+```txt
+README_START_HERE.md
+USER_ACTION_PLAN.md
+.context/PROJECT_BRIEF.md
+.context/ARCHITECTURE.md
+.context/AI_HANDOFF_PROTOCOL.md
+.context/TASK_BOARD.md
+.context/CURRENT_STATE.md
+.context/API_CONTRACT.md
+.context/ENTERPRISE_SECURITY_BASELINE.md
+.context/RBAC_PERMISSION_MATRIX.md
+.context/DATA_PRIVACY_AND_CONSENT.md
+```
+
+Expected output:
+```txt
+Production auth validates dashboard session secrets.
+Weak/default/missing production session secrets fail auth configuration validation.
+Production login fails closed unless durable rate-limit and account-lockout backend declarations are configured.
+Dev-header auth fallback is impossible in production.
+Local demo credentials and CSRF behavior remain unchanged.
+Tests cover invalid credentials, repeated failed attempts, production secret validation, production dev-header rejection, and valid login.
+No schema changes, package changes, production secrets, UI changes, worker behavior, storage behavior, AI, or WhatsApp integrations are added.
+```
+
+Test command:
+```bash
+npm run typecheck
+npm run test
+npm run build
+npx playwright test tests/e2e/dashboard.spec.ts
+```
+
+Docs to update:
+```txt
+.context/API_CONTRACT.md
+.context/ENTERPRISE_SECURITY_BASELINE.md
+.context/CURRENT_STATE.md
+.context/CHANGELOG_AI.md
+.context/TASK_BOARD.md
+```
+
+Completion summary:
+```txt
+Added production dashboard auth configuration validation and secret-strength checks for DASHBOARD_SESSION_SECRET.
+Added a production fail-closed login rate-limit backend seam through DASHBOARD_LOGIN_RATE_LIMIT_BACKEND.
+Added a production fail-closed account-lockout backend seam through DASHBOARD_ACCOUNT_LOCKOUT_BACKEND.
+Added local in-memory account lockout after repeated failed credentials for MVP defense-in-depth.
+Preserved signed session issuance, CSRF behavior, demo credentials, and local-only dev-header fallback outside production.
+Confirmed NODE_ENV=production rejects dev-header auth.
+
+Tests:
+- npm.cmd run test -- src/lib/auth: 6 files / 29 tests passed.
+- npm.cmd run typecheck: passed.
+- npm.cmd run test: 33 files / 133 tests passed.
+- npm.cmd run build: passed.
+- npx.cmd playwright test tests/e2e/dashboard.spec.ts: 24/24 passed after running a reusable local dev server on port 3001.
+
+Risks:
+- Redis/database/edge rate-limit enforcement is not implemented yet; production must wire the selected backend before exposure.
+- Durable persisted account lockout is not implemented yet; production must wire the selected backend before exposure.
+- MFA remains out of scope.
+
+Next recommended task:
+- Implement the selected durable production rate-limit and account-lockout backend.
+```
+
+---
 
 ### BACKLOG-QA-014 - Remove remaining force:true from demo-walkthrough E2E
 

@@ -151,6 +151,15 @@ enum AuditAction {
   @@map("audit_action")
 }
 
+enum LoginAttemptOutcome {
+  SUCCESS      @map("success")
+  FAILED       @map("failed")
+  RATE_LIMITED @map("rate_limited")
+  LOCKED       @map("locked")
+
+  @@map("login_attempt_outcome")
+}
+
 model Tenant {
   id                  String               @id @default(uuid()) @db.Uuid
   name                String
@@ -189,6 +198,7 @@ model Tenant {
   outboundMessages    OutboundMessage[]
   auditLogs           AuditLog[]
   consentRecords      ConsentRecord[]
+  loginAttempts       LoginAttempt[]
 
   @@map("tenants")
 }
@@ -203,6 +213,7 @@ model User {
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
   tenantUsers  TenantUser[]
+  loginAttempts LoginAttempt[]
 
   @@map("users")
 }
@@ -225,6 +236,60 @@ model TenantUser {
   @@index([userId])
   @@index([roleId])
   @@map("tenant_users")
+}
+
+model LoginRateLimitBucket {
+  id             String   @id @default(uuid()) @db.Uuid
+  scope          String   @db.VarChar(80)
+  identifierHash String   @map("identifier_hash") @db.VarChar(64)
+  route          String   @db.VarChar(160)
+  count          Int      @default(0)
+  resetAt        DateTime @map("reset_at")
+  lastSeenAt     DateTime @default(now()) @map("last_seen_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@unique([scope, identifierHash, route])
+  @@index([resetAt])
+  @@map("login_rate_limit_buckets")
+}
+
+model AccountLockout {
+  emailHash       String    @id @map("email_hash") @db.VarChar(64)
+  failureCount    Int       @default(0) @map("failure_count")
+  windowStartedAt DateTime  @map("window_started_at")
+  lockedUntil     DateTime? @map("locked_until")
+  lastFailedAt    DateTime? @map("last_failed_at")
+  lastSuccessAt   DateTime? @map("last_success_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([lockedUntil])
+  @@map("account_lockouts")
+}
+
+model LoginAttempt {
+  id             String              @id @default(uuid()) @db.Uuid
+  emailHash      String?             @map("email_hash") @db.VarChar(64)
+  tenantSlug     String?             @map("tenant_slug") @db.VarChar(120)
+  userId         String?             @map("user_id") @db.Uuid
+  tenantId       String?             @map("tenant_id") @db.Uuid
+  identifierHash String              @map("identifier_hash") @db.VarChar(64)
+  route          String              @db.VarChar(160)
+  outcome        LoginAttemptOutcome
+  failureReason  String?             @map("failure_reason") @db.VarChar(80)
+  requestId      String?             @map("request_id") @db.VarChar(128)
+  userAgentHash  String?             @map("user_agent_hash") @db.VarChar(64)
+  lockedUntil    DateTime?           @map("locked_until")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  tenant         Tenant?             @relation(fields: [tenantId], references: [id])
+  user           User?               @relation(fields: [userId], references: [id])
+
+  @@index([emailHash, createdAt])
+  @@index([identifierHash, route, createdAt])
+  @@index([tenantId, createdAt])
+  @@index([outcome, createdAt])
+  @@map("login_attempts")
 }
 
 model Role {

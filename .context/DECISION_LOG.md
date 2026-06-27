@@ -13,6 +13,30 @@ Status:
 
 ---
 
+## 2026-06-26
+
+Decision:
+Use PostgreSQL-backed auth security tables for app-owned dashboard login rate limiting and account lockout enforcement.
+
+Reason:
+TASK-CODEX-0111 needed durable auth abuse controls after TASK-CODEX-0110 added fail-closed backend declarations. The current post-MVP stack already uses PostgreSQL and Prisma, while Redis/BullMQ and external identity-provider enforcement are not implemented in this repository. Adding focused identity/security tables gives production a durable path without adding packages, secrets, Redis credentials, or UI changes.
+
+Impact:
+- `DASHBOARD_LOGIN_RATE_LIMIT_BACKEND=database` uses `login_rate_limit_buckets`.
+- `DASHBOARD_ACCOUNT_LOCKOUT_BACKEND=database` uses `account_lockouts`.
+- `login_attempts` records success, failed credential, rate-limited, and locked outcomes.
+- Raw IP addresses and raw login email values are not stored in auth security tables; request correlation uses hashed client identifiers and account correlation uses normalized email hashes.
+- `redis`, `edge`, and `identity_provider` backend values remain explicit external-enforcement declarations and do not add local provider clients.
+- No package dependency, production secret, Redis client, external identity provider, MFA, worker, storage, AI, WhatsApp, or UI behavior is added.
+
+Owner:
+Codex
+
+Status:
+Accepted
+
+---
+
 ## 2026-06-23
 
 Decision:

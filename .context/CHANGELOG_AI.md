@@ -16,6 +16,130 @@ Next:
 
 ---
 
+[Codex] 2026-06-26 - TASK-CODEX-0111 / BACKLOG-AUTH-011
+
+Files changed:
+- prisma/schema.prisma
+- prisma/migrations/20260626052000_auth_rate_limit_lockout/migration.sql
+- src/app/api/dashboard/auth/session/route.ts
+- src/lib/auth/login-rate-limit.ts
+- src/lib/auth/account-lockout.ts
+- src/lib/auth/dashboard-login.ts
+- src/lib/auth/login-rate-limit.test.ts
+- src/lib/auth/account-lockout.test.ts
+- .context/API_CONTRACT.md
+- .context/ENTERPRISE_SCHEMA.md
+- .context/ENTERPRISE_SECURITY_BASELINE.md
+- .context/DECISION_LOG.md
+- .context/TASK_BOARD.md
+- .context/CURRENT_STATE.md
+- .context/CHANGELOG_AI.md
+
+Summary:
+Implemented the durable PostgreSQL auth abuse-control backend for dashboard login. Added `login_rate_limit_buckets`, `account_lockouts`, and `login_attempts` tables through Prisma schema and migration. `DASHBOARD_LOGIN_RATE_LIMIT_BACKEND=database` now persists route/client login buckets, and `DASHBOARD_ACCOUNT_LOCKOUT_BACKEND=database` now persists normalized-email-hash account lockout state. Login attempt records capture success, failed credentials, rate-limited requests, and locked-account outcomes without storing raw IP addresses or raw login email values. The dashboard auth route now passes a hashed request fingerprint through the limiter and lockout flow. Redis/edge/identity-provider values remain explicit external-enforcement declarations.
+
+Tests:
+- Prisma validate: `npx.cmd prisma validate` (passed)
+- Migration: `npx.cmd prisma migrate dev` applied `20260626052000_auth_rate_limit_lockout`
+- Focused auth suite: `npm.cmd run test -- src/lib/auth` (8 files / 32 tests passed)
+- Typecheck: `npm.cmd run typecheck` (passed)
+- Unit/integration suite: `npm.cmd run test` (35 files / 136 tests passed)
+- Seed verification: `npm.cmd run prisma:verify-seed` (passed)
+- Build: `npm.cmd run build` (passed)
+- Dashboard E2E: `npx.cmd playwright test tests/e2e/dashboard.spec.ts` (24/24 passed with a reusable local dev server on port 3001)
+
+Docs updated:
+- .context/API_CONTRACT.md
+- .context/ENTERPRISE_SCHEMA.md
+- .context/ENTERPRISE_SECURITY_BASELINE.md
+- .context/DECISION_LOG.md
+- .context/TASK_BOARD.md
+- .context/CURRENT_STATE.md
+- .context/CHANGELOG_AI.md
+
+Risks:
+- Database backend uses app-owned PostgreSQL enforcement. Redis/edge/identity-provider values still require external infrastructure enforcement if selected.
+- MFA remains out of scope.
+
+Next:
+- Add MFA/TOTP or external identity-provider integration planning before broad production exposure.
+
+---
+
+[Codex] 2026-06-26 - TASK-CODEX-0110 / BACKLOG-AUTH-010
+
+Files changed:
+- src/lib/auth/session.ts
+- src/lib/auth/dashboard-login.ts
+- src/lib/auth/login-rate-limit.ts
+- src/lib/auth/account-lockout.ts
+- src/lib/auth/production-config.ts
+- src/lib/auth/session.test.ts
+- src/lib/auth/dashboard-login.test.ts
+- .context/API_CONTRACT.md
+- .context/ENTERPRISE_SECURITY_BASELINE.md
+- .context/TASK_BOARD.md
+- .context/CURRENT_STATE.md
+- .context/CHANGELOG_AI.md
+
+Summary:
+Hardened dashboard authentication for production readiness without changing the local MVP demo flow. Production auth config now rejects missing, short, local-default, placeholder, or weak session secrets. Dashboard login now validates a production-safe rate-limit backend declaration and account-lockout backend declaration before parsing credentials, failing closed when those controls are not configured. Added local in-memory defense-in-depth for request rate limiting and repeated failed credential lockout while preserving signed session issuance, CSRF token behavior, demo credentials, and the local-only dev-header path outside production.
+
+Tests:
+- Focused auth suite: `npm.cmd run test -- src/lib/auth` (6 files / 29 tests passed)
+- Typecheck: `npm.cmd run typecheck` (passed)
+- Unit/integration suite: `npm.cmd run test` (33 files / 133 tests passed)
+- Build: `npm.cmd run build` (passed)
+- Dashboard E2E: `npx.cmd playwright test tests/e2e/dashboard.spec.ts` (24/24 passed with a reusable local dev server on port 3001)
+
+Docs updated:
+- .context/API_CONTRACT.md
+- .context/ENTERPRISE_SECURITY_BASELINE.md
+- .context/TASK_BOARD.md
+- .context/CURRENT_STATE.md
+- .context/CHANGELOG_AI.md
+
+Risks:
+- Redis/database/edge rate limiting and persisted account lockout are not implemented yet; production currently requires explicit backend declarations and must wire those declarations to infrastructure before exposure.
+- MFA remains out of scope for this task.
+
+Next:
+- Implement the durable production rate-limit/account-lockout adapter selected by deployment architecture.
+
+---
+
+[Antigravity/Agy] 2026-06-23 - TASK-AGY-0314
+
+Files changed:
+- src/app/page.tsx
+- tests/e2e/homepage.spec.ts
+- tests/e2e/demo-walkthrough.spec.ts
+- tests/e2e/showroom.spec.ts
+- .context/TASK_BOARD.md
+- .context/CURRENT_STATE.md
+- .context/CHANGELOG_AI.md
+
+Summary:
+Replaced the generic starter/foundation homepage with a premium, luxury-themed GPA The Luxury Local MVP Demo Hub. Added responsive CTA cards for WebGL Showroom, Dashboard Login, Operations Overview, Projects & Media CMS, Scene Builder Lite, and Lead CRM. Included a conditional local developer credentials helper. Created homepage smoke E2E tests (`tests/e2e/homepage.spec.ts`). Addressed state race conditions in `demo-walkthrough.spec.ts` by waiting for success toasts to unmount completely. Resolved a WebGL pointer event collision in `showroom.spec.ts` prefers-reduced-motion test by awaiting `"scene_loaded"` and dispatching direct DOM click events to prevent bubbling to the WebGL canvas wrapper.
+
+Tests:
+- Checked types: `npm run typecheck` (passed)
+- Executed unit tests: `npm run test` (129/129 passed)
+- Executed E2E suite: `npx playwright test` (43/43 passed)
+
+Docs updated:
+- .context/TASK_BOARD.md
+- .context/CURRENT_STATE.md
+- .context/CHANGELOG_AI.md
+
+Risks:
+- Low. All tests across Chromium and Mobile viewports compile and execute successfully.
+
+Next:
+- Prepare for production deployment release candidate.
+
+---
+
 [Antigravity/Agy] 2026-06-23 - TASK-AGY-0313
 
 Files changed:
@@ -322,6 +446,71 @@ Risks:
 
 Next:
 - Ready for full demo execution and production staging.
+
+---
+
+[Claude] 2026-06-24 - TASK-CLAUDE-0210
+
+Files changed:
+- src/components/showroom/states/LoadingState.tsx
+- src/components/showroom/states/ErrorState.tsx
+- src/components/showroom/overlays/OverlayShell.tsx
+- src/components/showroom/overlays/LeadFormOverlay.tsx
+- tests/e2e/showroom.spec.ts
+- .context/TASK_BOARD.md
+- .context/CURRENT_STATE.md
+- .context/CHANGELOG_AI.md
+
+Summary:
+Public showroom final demo polish & visual QA. Targeted improvements across five files.
+
+(1) LoadingState.tsx — Added teal radial ambient glow to the background gradient (matching
+    StaticFallback's visual atmosphere). Added motion-safe:animate-fade-in to the inner content
+    div. The scene now has consistent ambient atmosphere across all loading/error states.
+
+(2) ErrorState.tsx — Added subtle gold radial glow at the bottom-right corner of the background
+    (complementary to the teal glow in LoadingState). Added motion-safe:animate-fade-in on inner
+    content. Visual language is now cohesive across LoadingState → ErrorState → StaticFallback.
+
+(3) OverlayShell.tsx — Replaced the bordered "Close" text chip button with a minimal ✕ icon:
+    - Old: rounded-full border chip, "Close" text, text-brand-ivory/80, hover:border changes
+    - New: bare p-1 button, aria-hidden ✕ char, text-brand-ivory/35 → hover:text-brand-ivory/80,
+      motion-safe:transition-colors, shrink-0 to prevent flex-squeeze
+    - aria-label="Close" unchanged; focus-visible:ring-2 focus-visible:ring-brand-gold unchanged
+    Aligns with the quiet-luxury side-panel aesthetic (removes "badge/tag" feel of bordered chip).
+
+(4) LeadFormOverlay.tsx — Added accent-brand-gold h-4 w-4 cursor-pointer to the consent
+    checkbox. Native browser checkbox now renders in brand gold rather than default grey.
+
+(5) tests/e2e/showroom.spec.ts — Updated line 91: locator changed from
+    { hasText: "Close" } → button[aria-label='Close'] to match the ✕ button change
+    (aria-label preserved, visible text content removed).
+
+Accessibility:
+- OverlayShell ✕: aria-label="Close", ✕ in aria-hidden span, full keyboard focus ring.
+- No aria-hidden added to ShowroomCanvas/Canvas wrapper (checked — rule not violated).
+- All role="dialog" aria-modal aria-labelledby attributes unchanged.
+
+Reduced-motion:
+- All new animations gated: motion-safe:animate-fade-in, motion-safe:transition-colors.
+- Static states render immediately for prefers-reduced-motion users.
+
+Tests:
+- npm run typecheck: clean
+- npm run test: 33 files / 129 tests pass
+- npm run build: clean
+
+Docs updated:
+- TASK_BOARD.md: TASK-CLAUDE-0210 added with completed status
+- CURRENT_STATE.md: status block updated
+
+Risks:
+- OverlayShell ✕ touch target (p-1 = 4px padding) is smaller than 44×44px recommended for
+  mobile. The backdrop "Close panel" button (absolute inset-0) covers the full screen and
+  provides a large alternative dismiss target, mitigating this in practice.
+
+Next:
+- TASK-AGY-0309: pending or next assigned work.
 
 ---
 
@@ -2866,5 +3055,3 @@ Docs updated:
 - CURRENT_STATE.md
 - CHANGELOG_AI.md
 - LIMITATIONS_AND_CLAIMS.md
-
-
