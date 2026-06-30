@@ -127,27 +127,68 @@ function verifySignature(signingInput: string, signatureSegment: string, secret:
   return timingSafeEqual(provided, expected);
 }
 
+function authConfigError() {
+  return new ApiError("INTERNAL_ERROR", "Dashboard auth configuration is invalid.", 500);
+}
+
 function normalizeSecret(secret: string | undefined) {
   const normalized = secret?.trim();
 
   return normalized && normalized.length >= minimumSecretLength ? normalized : null;
 }
 
+function isWeakProductionSecret(secret: string) {
+  const normalized = secret.trim().toLowerCase();
+  const uniqueCharacters = new Set(normalized).size;
+
+  return (
+    normalized === localDevSessionSecret ||
+    normalized.includes("replace-before-production") ||
+    normalized.includes("change-me") ||
+    normalized.includes("changeme") ||
+    normalized.includes("default-secret") ||
+    normalized.includes("dashboard-session-secret") ||
+    uniqueCharacters < 8
+  );
+}
+
+export function validateDashboardSessionSecret(
+  secret: string | undefined,
+  options: { production?: boolean } = {},
+) {
+  const normalized = normalizeSecret(secret);
+
+  if (!normalized) {
+    throw authConfigError();
+  }
+
+  if (options.production && isWeakProductionSecret(normalized)) {
+    throw authConfigError();
+  }
+
+  return normalized;
+}
+
 export function getDashboardSessionSecret(secretOverride?: string) {
-  const explicitSecret = normalizeSecret(secretOverride);
+  const isProduction = process.env.NODE_ENV === "production";
+  const explicitSecret = secretOverride === undefined
+    ? null
+    : validateDashboardSessionSecret(secretOverride, { production: isProduction });
 
   if (explicitSecret) {
     return explicitSecret;
   }
 
-  const envSecret = normalizeSecret(process.env[DASHBOARD_SESSION_SECRET_ENV]);
+  const envSecret = process.env[DASHBOARD_SESSION_SECRET_ENV] === undefined
+    ? null
+    : validateDashboardSessionSecret(process.env[DASHBOARD_SESSION_SECRET_ENV], { production: isProduction });
 
   if (envSecret) {
     return envSecret;
   }
 
-  if (process.env.NODE_ENV === "production") {
-    throw new ApiError("UNAUTHORIZED", "Dashboard signed session is required.", 401);
+  if (isProduction) {
+    throw authConfigError();
   }
 
   return localDevSessionSecret;

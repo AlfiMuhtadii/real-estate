@@ -243,6 +243,7 @@ Signed session requirements:
 - Payload includes sub=user id, email, sid=session id, iat, exp.
 - Payload may include tenantSlug, but tenant selection still requires database membership validation.
 - Production requires DASHBOARD_SESSION_SECRET from the runtime environment.
+- Production rejects missing, short, local-default, placeholder, default-like, and weak session secrets.
 
 Local MVP fallback:
 - Non-production only.
@@ -510,11 +511,22 @@ Rules:
 Content-Type must be application/json.
 Payload limit is 8 KiB.
 Local in-memory rate limit applies to repeated login attempts.
+Local in-memory account lockout applies after repeated failed credentials.
+When DASHBOARD_LOGIN_RATE_LIMIT_BACKEND=database, rate limit buckets are stored in login_rate_limit_buckets.
+When DASHBOARD_ACCOUNT_LOCKOUT_BACKEND=database, account lockout state is stored in account_lockouts.
+Login attempt outcomes are recorded in login_attempts for database-backed auth abuse controls.
+Auth security records store normalized email hashes and client identifier hashes, not raw login emails or raw IP addresses.
 email is normalized to lowercase.
 tenantSlug is optional and only selects among active memberships.
 client tenant_id is not accepted.
 Invalid email, password, inactive user, missing password hash, or missing active tenant membership returns UNAUTHORIZED with a generic message.
 Production requires DASHBOARD_SESSION_SECRET before a session can be issued.
+Production rejects missing, short, local-default, placeholder, default-like, and weak session secrets.
+Production requires DASHBOARD_LOGIN_RATE_LIMIT_BACKEND to be one of: redis, database, edge.
+Production requires DASHBOARD_ACCOUNT_LOCKOUT_BACKEND to be one of: database, identity_provider, edge.
+Missing or invalid production auth hardening configuration returns INTERNAL_ERROR before credential parsing/checking.
+For app-owned durable enforcement, configure both production backend variables as database.
+redis, edge, and identity_provider values are declarations for externally enforced deployments.
 ```
 
 Success response data:

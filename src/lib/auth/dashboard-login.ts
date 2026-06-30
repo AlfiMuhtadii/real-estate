@@ -1,8 +1,20 @@
 import { Prisma } from "@prisma/client";
 import { ApiError } from "@/lib/api/response";
 import { asObject, normalizeEmail, optionalString, requiredString, type JsonObject } from "@/lib/api/validation";
+import {
+  assertDashboardAccountNotLocked,
+  recordDashboardFailedLogin,
+  recordDashboardSuccessfulLogin,
+  resetDashboardAccountLockoutForTests,
+} from "@/lib/auth/account-lockout";
 import { createDashboardCsrfToken } from "@/lib/auth/csrf";
+import {
+  assertDashboardLoginRateLimit,
+  type DashboardLoginRequestFingerprint,
+  resetDashboardLoginRateLimitForTests as resetDashboardLoginRequestRateLimitForTests,
+} from "@/lib/auth/login-rate-limit";
 import { verifyDashboardPassword } from "@/lib/auth/password";
+import { assertDashboardProductionAuthConfig } from "@/lib/auth/production-config";
 import {
   createDashboardSessionToken,
   type CreateDashboardSessionInput,
@@ -13,6 +25,7 @@ import { prisma, type PrismaClientLike } from "@/lib/db/prisma";
 export type DashboardLoginRequestMetadata = {
   requestId: string;
   userAgent?: string | null;
+  requestFingerprint?: DashboardLoginRequestFingerprint | null;
 };
 
 export type DashboardLoginInput = {
@@ -49,35 +62,11 @@ export type DashboardSessionIssueResult = {
   };
 };
 
-type DashboardLoginRateLimitOptions = {
-  max: number;
-  windowMs: number;
-};
-
-type RateBucket = {
-  count: number;
-  resetAt: number;
-};
-
 const maxLoginPayloadBytes = 8 * 1024;
-const loginRateLimit: DashboardLoginRateLimitOptions = {
-  max: 20,
-  windowMs: 60_000,
-};
-const rateBuckets = new Map<string, RateBucket>();
 const textEncoder = new TextEncoder();
 
 function invalidCredentials() {
   return new ApiError("UNAUTHORIZED", "Invalid dashboard credentials.", 401);
-}
-
-function clientIdentifier(request: Request) {
-  const forwardedFor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  const cfIp = request.headers.get("cf-connecting-ip")?.trim();
-  const userAgent = request.headers.get("user-agent")?.slice(0, 120) ?? "unknown-agent";
-
-  return `${forwardedFor || realIp || cfIp || "local"}:${userAgent}`;
 }
 
 function assertJsonContentType(request: Request) {
@@ -104,26 +93,6 @@ function assertContentLength(request: Request) {
   }
 }
 
-function assertRateLimit(request: Request, now = Date.now()) {
-  const path = new URL(request.url).pathname;
-  const key = `dashboard_login:${path}:${clientIdentifier(request)}`;
-  const existing = rateBuckets.get(key);
-
-  // TODO: Replace this local in-memory limiter with Redis, durable storage, or edge-provider rate limiting.
-  if (!existing || existing.resetAt <= now) {
-    rateBuckets.set(key, { count: 1, resetAt: now + loginRateLimit.windowMs });
-    return;
-  }
-
-  if (existing.count >= loginRateLimit.max) {
-    throw new ApiError("RATE_LIMITED", "Too many login attempts. Please try again later.", 429, {
-      retryAfterMs: existing.resetAt - now,
-    });
-  }
-
-  existing.count += 1;
-}
-
 function parseJsonBody(rawBody: string) {
   try {
     return JSON.parse(rawBody) as unknown;
@@ -142,10 +111,20 @@ function assertPayloadSize(rawBody: string) {
   }
 }
 
-export async function readDashboardLoginJsonBody(request: Request): Promise<JsonObject> {
+export type DashboardLoginBodyReadOptions = {
+  client?: PrismaClientLike;
+  fingerprint?: DashboardLoginRequestFingerprint;
+  now?: Date | number;
+};
+
+export async function readDashboardLoginJsonBody(
+  request: Request,
+  options: DashboardLoginBodyReadOptions = {},
+): Promise<JsonObject> {
+  assertDashboardProductionAuthConfig();
   assertJsonContentType(request);
   assertContentLength(request);
-  assertRateLimit(request);
+  await assertDashboardLoginRateLimit(request, options);
 
   const rawBody = await request.text();
   assertPayloadSize(rawBody);
@@ -171,12 +150,41 @@ function toIsoString(unixSeconds: number) {
   return new Date(unixSeconds * 1000).toISOString();
 }
 
+function attemptContext(
+  input: DashboardLoginInput,
+  metadata: DashboardLoginRequestMetadata,
+  overrides: {
+    userId?: string | null;
+    tenantId?: string | null;
+    tenantSlug?: string | null;
+    failureReason?: string | null;
+  } = {},
+) {
+  return {
+    identifierHash: metadata.requestFingerprint?.identifierHash ?? null,
+    route: metadata.requestFingerprint?.route ?? null,
+    requestId: metadata.requestId,
+    userAgentHash: metadata.requestFingerprint?.userAgentHash ?? null,
+    tenantSlug: overrides.tenantSlug ?? input.tenantSlug,
+    userId: overrides.userId ?? null,
+    tenantId: overrides.tenantId ?? null,
+    failureReason: overrides.failureReason ?? null,
+  };
+}
+
 export async function issueDashboardSession(
   input: DashboardLoginInput,
   metadata: DashboardLoginRequestMetadata,
   client: PrismaClientLike = prisma,
   options: DashboardSessionIssueOptions = {},
 ): Promise<DashboardSessionIssueResult> {
+  assertDashboardProductionAuthConfig();
+  await assertDashboardAccountNotLocked(input.email, {
+    client,
+    context: attemptContext(input, metadata),
+    now: options.now,
+  });
+
   const user = await client.user.findUnique({
     where: {
       email: input.email,
@@ -231,12 +239,28 @@ export async function issueDashboardSession(
   const passwordMatches = await verifyDashboardPassword(input.password, user?.passwordHash);
 
   if (!user || !user.isActive || !passwordMatches) {
+    await recordDashboardFailedLogin(input.email, {
+      client,
+      context: attemptContext(input, metadata, {
+        userId: user?.id ?? null,
+        failureReason: "invalid_credentials",
+      }),
+      now: options.now,
+    });
     throw invalidCredentials();
   }
 
   const tenantUser = user.tenantUsers[0];
 
   if (!tenantUser) {
+    await recordDashboardFailedLogin(input.email, {
+      client,
+      context: attemptContext(input, metadata, {
+        userId: user.id,
+        failureReason: "no_active_tenant_membership",
+      }),
+      now: options.now,
+    });
     throw invalidCredentials();
   }
 
@@ -284,6 +308,15 @@ export async function issueDashboardSession(
       } satisfies Prisma.InputJsonObject,
     },
   });
+  await recordDashboardSuccessfulLogin(input.email, {
+    client,
+    context: attemptContext(input, metadata, {
+      userId: user.id,
+      tenantId: tenantUser.tenantId,
+      tenantSlug: tenantUser.tenant.slug,
+    }),
+    now: options.now,
+  });
 
   return {
     user: {
@@ -313,5 +346,6 @@ export async function issueDashboardSession(
 }
 
 export function resetDashboardLoginRateLimitForTests() {
-  rateBuckets.clear();
+  resetDashboardLoginRequestRateLimitForTests();
+  resetDashboardAccountLockoutForTests();
 }

@@ -127,6 +127,76 @@ Login route enforces application/json, 8 KiB payload limit, and local in-memory 
 Production still requires DASHBOARD_SESSION_SECRET before issuing a signed session.
 ```
 
+## TASK-CODEX-0110 / BACKLOG-AUTH-010 Production Auth Hardening
+
+```txt
+Dashboard auth production configuration now fails closed when required hardening controls are missing.
+
+Session secret validation:
+- NODE_ENV=production requires DASHBOARD_SESSION_SECRET.
+- Missing, short, local-default, placeholder, default-like, and low-entropy-looking secrets are rejected.
+- The local development fallback secret remains unavailable for production.
+
+Login abuse controls:
+- Dashboard login validates DASHBOARD_LOGIN_RATE_LIMIT_BACKEND in production.
+- Accepted production backend declarations: redis, database, edge.
+- Missing or unknown production backend declarations return INTERNAL_ERROR before credential parsing.
+- Local/non-production keeps an in-memory request limiter as defense-in-depth for the MVP demo flow.
+
+Account lockout foundation:
+- Dashboard login validates DASHBOARD_ACCOUNT_LOCKOUT_BACKEND in production.
+- Accepted production backend declarations: database, identity_provider, edge.
+- Missing or unknown production backend declarations return INTERNAL_ERROR before credential checks.
+- Local/non-production tracks repeated failed credentials in memory and temporarily locks the account after repeated failures.
+- No Prisma schema changes were made; durable production lockout state must be implemented behind the selected backend.
+
+Dev auth boundary:
+- x-gpa-dev-user-email and x-gpa-dev-tenant-slug remain local-only.
+- NODE_ENV=production never falls back to dev-header dashboard auth.
+
+Unchanged:
+- Demo credentials remain valid for local development.
+- Signed dashboard sessions and CSRF tokens keep their existing behavior.
+- No real external auth provider, Redis, identity provider, MFA, schema migration, package dependency, WhatsApp, AI, worker, or UI behavior was added.
+```
+
+## TASK-CODEX-0111 / BACKLOG-AUTH-011 Durable Auth Rate Limit And Lockout Backend
+
+```txt
+Dashboard auth now has a PostgreSQL-backed durable auth abuse-control backend.
+
+New durable tables:
+- login_rate_limit_buckets
+- account_lockouts
+- login_attempts
+
+Login rate limit:
+- DASHBOARD_LOGIN_RATE_LIMIT_BACKEND=database uses login_rate_limit_buckets.
+- Buckets are keyed by scope, route, and hashed client identifier.
+- The backend persists count, reset_at, and last_seen_at.
+- RATE_LIMITED outcomes are recorded in login_attempts.
+- Raw IP addresses are not stored.
+
+Account lockout:
+- DASHBOARD_ACCOUNT_LOCKOUT_BACKEND=database uses account_lockouts.
+- Account state is keyed by SHA-256 hash of normalized email, not raw email.
+- Failed credential attempts increment durable failure_count inside the active window.
+- Reaching the configured threshold locks the account until locked_until.
+- Successful login clears durable failure_count and locked_until.
+- FAILED, LOCKED, and SUCCESS outcomes are recorded in login_attempts.
+
+External backend declarations:
+- DASHBOARD_LOGIN_RATE_LIMIT_BACKEND=redis or edge remains an external-enforcement declaration.
+- DASHBOARD_ACCOUNT_LOCKOUT_BACKEND=identity_provider or edge remains an external-enforcement declaration.
+- For app-owned durable enforcement, set both env vars to database.
+
+Unchanged:
+- Demo credentials remain valid for local development.
+- Local/non-production still uses in-memory defense-in-depth by default.
+- Dev-header dashboard auth remains unavailable in NODE_ENV=production.
+- No Redis client, external identity provider, MFA, package dependency, real AI, WhatsApp, worker, storage, or UI behavior was added.
+```
+
 ## TASK-CODEX-0107 Implemented MVP Controls
 
 ```txt
@@ -260,8 +330,8 @@ Pending production controls:
 
 ```txt
 Apply requireDashboardCsrf to every future dashboard POST/PATCH/DELETE route.
-Replace in-memory login rate limiting with Redis, durable storage, or edge-provider limits.
-Add account lockout/MFA policy before production exposure.
+Use DASHBOARD_LOGIN_RATE_LIMIT_BACKEND=database and DASHBOARD_ACCOUNT_LOCKOUT_BACKEND=database for app-owned durable auth abuse controls, or verify external Redis/edge/identity-provider enforcement before production exposure.
+Add MFA policy before production exposure.
 Rate limiting and bot protection for public writes
 Custom-domain or verified-host tenant resolver for public projects
 Signed expiring media URLs and production storage authorization for public assets
@@ -276,6 +346,8 @@ BACKLOG-AUTH-003: Dashboard tenant context is membership-backed; revisit when re
 BACKLOG-AUTH-005: Add dashboard unauthorized/forbidden tests.
 BACKLOG-AUTH-008: Local dev versus production auth docs are started; expand when login/session issuance is implemented.
 BACKLOG-AUTH-009: Dashboard login/session issuance route implemented.
+BACKLOG-AUTH-010: Production auth hardening added with secret validation, fail-closed backend declarations, local lockout foundation, and production dev-header rejection coverage.
+BACKLOG-AUTH-011: PostgreSQL-backed login rate-limit buckets, account lockout state, and login-attempt records implemented for DASHBOARD_*_BACKEND=database.
 ```
 
 ## TASK-CODEX-0105 Implemented MVP Controls

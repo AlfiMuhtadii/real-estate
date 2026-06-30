@@ -1,6 +1,6 @@
 # CURRENT_STATE.md
 
-Last updated: 2026-06-23 (TASK-AGY-0313)
+Last updated: 2026-06-26 (TASK-CODEX-0111 / BACKLOG-AUTH-011)
 
 ## Current Phase
 
@@ -11,6 +11,50 @@ Phase 1 - Backend Foundation + interactive R3F showroom
 ## Current Status
 
 ```txt
+TASK-CODEX-0111 / BACKLOG-AUTH-011 complete.
+Durable auth rate limit and account lockout backend:
+- Added Prisma schema and migration for login_rate_limit_buckets, account_lockouts, and login_attempts.
+- DASHBOARD_LOGIN_RATE_LIMIT_BACKEND=database now persists dashboard login request buckets in PostgreSQL.
+- DASHBOARD_ACCOUNT_LOCKOUT_BACKEND=database now persists account failure counts and locked_until state in PostgreSQL.
+- Login attempt outcomes are recorded for success, failed credentials, rate-limited requests, and locked accounts.
+- Auth security records store normalized email hashes and client identifier hashes, not raw login emails or raw IP addresses.
+- Production external backend declarations for redis, edge, and identity_provider remain explicit external-enforcement modes.
+- No package changes, production secrets, UI changes, worker changes, storage changes, AI, or WhatsApp behavior added.
+Validation: Prisma validate and migrate dev passed; typecheck clean; Vitest unit/integration suite passed (35 files / 136 tests); seed verification passed; build clean; dashboard Playwright passed (24/24).
+
+TASK-CODEX-0110 / BACKLOG-AUTH-010 complete.
+Production auth hardening for v2.2.0:
+- Added production dashboard auth config validation.
+- Production rejects missing, short, local-default, placeholder, or weak DASHBOARD_SESSION_SECRET values.
+- Production dashboard login fails closed unless durable/external login rate-limit and account-lockout backends are declared.
+- Added a login rate-limit abstraction with local in-memory defense-in-depth and production backend validation seam.
+- Added an account lockout policy foundation with local in-memory lockout after repeated failed credentials and production backend validation seam.
+- Confirmed dev-header dashboard auth remains impossible when NODE_ENV=production.
+- Preserved local demo credentials, signed session issuance, and CSRF token behavior.
+- No schema changes, package changes, UI changes, worker changes, storage changes, AI, or WhatsApp behavior added.
+Validation: typecheck clean; Vitest unit/integration suite passed (33 files / 133 tests); build clean; dashboard Playwright passed (24/24).
+
+TASK-CLAUDE-0210 complete.
+Public showroom final demo polish & visual QA pass:
+- LoadingState: Added teal radial ambient glow background (matching StaticFallback atmosphere) +
+  motion-safe:animate-fade-in on inner content block.
+- ErrorState: Added gold radial ambient glow background + motion-safe:animate-fade-in on content.
+- OverlayShell: Replaced bordered "Close" text chip with quiet ✕ icon button (text-brand-ivory/35,
+  hover:text-brand-ivory/80, motion-safe:transition-colors). aria-label="Close" preserved.
+- LeadFormOverlay: Added accent-brand-gold h-4 w-4 to consent checkbox (branded native colour).
+- showroom.spec.ts: Updated close button locator to button[aria-label='Close'] to match ✕ change.
+All required checks passed: no aria-hidden on Canvas, no backend changes, no new features.
+Validation: typecheck clean, 33 files / 129 tests pass, build clean.
+
+TASK-AGY-0314 complete.
+- Replaced the generic starter/foundation homepage at `/` with a polished, luxury-themed Local MVP Demo Hub.
+- Implemented responsive design cards and call-to-actions for all core MVP flows: WebGL Showroom, Dashboard Login, Operations Overview, Projects & Media CMS, Scene Builder Lite, and Lead CRM Board.
+- Added a conditional dev-only developer credentials quick guide for easier local developer testing.
+- Created `tests/e2e/homepage.spec.ts` smoke test to assert rendering and links.
+- Resolved race conditions in `tests/e2e/demo-walkthrough.spec.ts` caused by React state timeouts on success alerts by waiting for toasts to unmount completely.
+- Fixed a timing and click bubbling issue in `tests/e2e/showroom.spec.ts` under prefers-reduced-motion by awaiting the event log payload and using dispatchEvent click triggers to bypass WebGL canvas pointer interception.
+- Verified all typechecks, unit/integration tests (129/129 passed), and the entire E2E test suite (43/43 passed) run successfully.
+
 TASK-AGY-0313 complete.
 - Fixed the ESM/CJS import syntax errors in GitHub Actions CI runs.
 - Replaced dynamic imports of `../../src/lib/db/prisma` with top-level imports of `PrismaClient` from `@prisma/client` inside `tests/e2e/dashboard.spec.ts` and `tests/e2e/demo-walkthrough.spec.ts`.

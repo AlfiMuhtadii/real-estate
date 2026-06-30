@@ -45,11 +45,16 @@ system metadata
 ```txt
 tenants
 users
+login_rate_limit_buckets
+account_lockouts
+login_attempts
 tenant_users
 roles
 permissions
 role_permissions
 user_sessions
+login_rate_limit_buckets
+account_lockouts
 login_attempts
 ```
 
@@ -313,4 +318,39 @@ AIJobStatus: queued, running, success, failed, cancelled
 MessageStatus: queued, sent, delivered, read, failed, cancelled
 ApprovalStatus: draft, pending, approved, rejected, published
 ConsentType: analytics, marketing_whatsapp, ai_processing, personalization
+LoginAttemptOutcome: success, failed, rate_limited, locked
+```
+
+## TASK-CODEX-0111 / BACKLOG-AUTH-011 Implemented Auth Security Schema
+
+Migration:
+
+```txt
+prisma/migrations/20260626052000_auth_rate_limit_lockout/migration.sql
+```
+
+Implemented tables:
+
+```txt
+login_rate_limit_buckets
+account_lockouts
+login_attempts
+```
+
+Purpose:
+
+```txt
+login_rate_limit_buckets stores durable dashboard login request-rate buckets keyed by scope, hashed client identifier, and route.
+account_lockouts stores durable dashboard account lockout state keyed by normalized email hash.
+login_attempts stores security evidence for success, failed credentials, request rate limiting, and account lockout outcomes.
+```
+
+Privacy notes:
+
+```txt
+Raw client IP addresses are not stored.
+Raw login email values are not stored in auth security tables.
+Email correlation uses SHA-256 hash of normalized email.
+Client request correlation uses SHA-256 hash of the selected IP/user-agent signal.
+Successful login attempts may store user_id and tenant_id after credential and membership validation.
 ```
